@@ -8,6 +8,7 @@ function passingEvidence(overrides = {}) {
   return {
     candidateSha: sha,
     stagingSha: sha,
+    acceptanceSha: sha,
     ciConclusion: 'success',
     localAcceptance: 'PASS',
     stagingProbe: 'PASS',
@@ -23,12 +24,19 @@ test('V10-C returns GO only when every release evidence layer passes for the sam
   const report = evaluateReleaseEvidence(passingEvidence());
   assert.equal(report.decision, 'GO');
   assert.equal(report.checks.shaParity, 'PASS');
+  assert.equal(report.checks.acceptanceShaParity, 'PASS');
 });
 
 test('missing or mismatched staging SHA fails closed', () => {
   assert.equal(evaluateReleaseEvidence(passingEvidence({ stagingSha: '' })).decision, 'NO_GO');
   const report = evaluateReleaseEvidence(passingEvidence({ stagingSha: 'b'.repeat(40) }));
   assert.equal(report.checks.shaParity, 'FAIL');
+  assert.equal(report.decision, 'NO_GO');
+});
+
+test('acceptance evidence from a different commit cannot satisfy the candidate gate', () => {
+  const report = evaluateReleaseEvidence(passingEvidence({ acceptanceSha: 'b'.repeat(40) }));
+  assert.equal(report.checks.acceptanceShaParity, 'FAIL');
   assert.equal(report.decision, 'NO_GO');
 });
 
