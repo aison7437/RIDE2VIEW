@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS r2h.consent_status (
   status_version bigint NOT NULL CHECK (status_version > 0),
   revoked_at timestamptz,
   revoked_by text,
-  revocation_reason text,
+  revocation_reason text NOT NULL DEFAULT 'USER_WITHDREW',
   updated_at timestamptz NOT NULL DEFAULT now(),
   CHECK (
     (status = 'REVOKED' AND revoked_at IS NOT NULL AND revoked_by IS NOT NULL)
