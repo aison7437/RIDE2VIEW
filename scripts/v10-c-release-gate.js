@@ -77,15 +77,15 @@ async function main(env = process.env) {
     if (error.code !== 'ENOENT') throw error;
   }
 
+  input.candidateSha = input.candidateSha || env.V10C_CANDIDATE_SHA || env.GITHUB_SHA || '';
   const acceptancePath = resolve(outputDir, 'report.json');
   try {
     const acceptance = JSON.parse(readFileSync(acceptancePath, 'utf8'));
     input.localAcceptance = acceptance.localGate === 'PASS' &&
       acceptance.workingTreeModified === false ? 'PASS' : 'FAIL';
-    input.acceptanceSha = acceptance.sha || null;\n    input.candidateSha = input.candidateSha || env.V10C_CANDIDATE_SHA || acceptance.sha;
+    input.acceptanceSha = acceptance.sha || null;
   } catch { input.localAcceptance = 'NOT_VERIFIED'; }
 
-  input.candidateSha = input.candidateSha || env.GITHUB_SHA || '';
   input.stagingSha = input.stagingSha || env.V10C_STAGING_SHA || '';
   input.ciConclusion = input.ciConclusion || env.V10C_CI_CONCLUSION || 'NOT_VERIFIED';
 
