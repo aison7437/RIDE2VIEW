@@ -211,11 +211,13 @@ function createConsentRepository(pool) {
     });
   }
 
-  async function revoke({ grantId, actorId, reason, idempotencyKey }) {
+  async function revoke({ grantId, actorId, reasonCode }) {
     const id = requiredString(grantId, 'grantId');
     const actor = requiredString(actorId, 'actorId');
-    const why = requiredString(reason, 'reason', 500);
-    const key = requiredString(idempotencyKey, 'idempotencyKey', 200);
+    const why = requiredString(reasonCode, 'reasonCode', 64);
+    if (!new Set(['USER_WITHDREW', 'SCOPE_CHANGED', 'CREDENTIAL_REVOKED', 'ADMINISTRATIVE']).has(why)) {
+      throw new TypeError('reasonCode is not supported');
+    }
     return inTransaction(async client => {
       const locked = await client.query(
         `SELECT g.id, g.subject_id, g.recipient_id, g.purpose, s.status
@@ -232,7 +234,7 @@ function createConsentRepository(pool) {
       if (scope.status === 'REVOKED') return { grantId: id, revoked: true, replayed: true };
 
       const stream = await lockStream(client, scope.subject_id, scope.recipient_id, scope.purpose);
-      const eventResult = await appendEvent(client, stream, scope, 'REVOKED', actor, { reason: why });
+      const eventResult = await appendEvent(client, stream, scope, 'REVOKED', actor, { reasonCode: why });
       await client.query(
         `UPDATE r2h.consent_status
          SET status='REVOKED', status_version=$2, revoked_at=now(),
