@@ -42,7 +42,7 @@ The evaluator does not resolve these facts itself. A future API enforcement laye
 
 This is not yet a complete authorization system. It has no persistent consent registry, no real consent grant/revocation API, no authentication integration, no database enforcement, no audit writer, no service-to-service credentials, no API middleware, no clinical record store, and no FHIR implementation. The evaluator returns audit obligations; it does not itself write audit events.
 
-The current prototype does not yet implement the full consent object/scope check. A subsequent iteration must add a persisted, versioned consent decision and revocation-race handling before any third-party or AI processing is enabled. The current tests validate policy branches only, not a deployed security boundary.
+The prototype now evaluates an explicit consent object when the supplied lawful basis is CONSENT, including subject, purpose, recipient, resource type, action, validity window, status and version. However, the consent object is caller-supplied test context, not loaded from a persisted authoritative registry. A subsequent iteration must implement persisted, versioned consent decisions and race-safe revocation before any third-party or AI processing is enabled. The current tests validate policy branches only, not a deployed security boundary.
 
 ## Required next steps before production
 
