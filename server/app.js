@@ -142,6 +142,7 @@ function createApp(options={}) {
       }
       if(path.startsWith('/api/') && !path.startsWith('/api/health')) {const quota=apiLimiter(req.socket.remoteAddress || 'unknown');if(!quota.allowed){res.setHeader('Retry-After',String(quota.retryAfter));fail(429,'API rate limit exceeded');}}
       if(path==='/api/health/live' && method==='GET') return send(200,{status:'ok'});
+      if(path==='/api/health/build' && method==='GET') {const commitSha=String(environment.VERCEL_GIT_COMMIT_SHA||environment.GITHUB_SHA||'').toLowerCase();return send(200,{status:commitSha?'ok':'unknown',commitSha:/^[a-f0-9]{40}$/.test(commitSha)?commitSha:null});}
       if((path==='/api/health'||path==='/api/health/ready') && method==='GET') {
         try {
           const database=db.prepare('SELECT 1 AS ready').get().ready===1;
