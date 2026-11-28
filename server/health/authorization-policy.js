@@ -106,6 +106,22 @@ function evaluateHealthAccess(input, nowMs = Date.now()) {
   }
   if (lawfulBasis.purpose !== purpose) return deny(DENY.PURPOSE_MISMATCH);
 
+  if (lawfulBasis.code === 'CONSENT') {
+    if (!consent || typeof consent !== 'object') return deny(DENY.CONSENT_REQUIRED);
+    if (consent.status === 'REVOKED' || consent.withdrawnAt) return deny(DENY.CONSENT_REVOKED);
+    const startsAt = validTime(consent.startsAt);
+    const expiresAt = consent.expiresAt == null ? null : validTime(consent.expiresAt);
+    if (consent.status !== 'ACTIVE' || consent.subjectId !== subjectId ||
+        consent.purpose !== purpose || consent.recipientId !== recipientId ||
+        !scopeContains(consent.resourceTypes, resource.type) ||
+        !scopeContains(consent.actions, action) ||
+        !startsAt || startsAt > nowMs ||
+        (consent.expiresAt != null && (!expiresAt || expiresAt <= nowMs)) ||
+        !Number.isInteger(consent.version) || consent.version < 1) {
+      return deny(DENY.CONSENT_SCOPE_MISMATCH);
+    }
+  }
+
   // A platform administrator, driver, agent, merchant or generic service role
   // is never promoted to health access by its platform privileges.
   if (actor.platformRole && ['admin', 'driver', 'agent', 'merchant', 'operations'].includes(actor.platformRole)) {
