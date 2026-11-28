@@ -15,15 +15,21 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - run: npm ci
-      - name: Validate API-01 OpenAPI contract
+      - id: dependencies
+        run: npm ci
+      - id: api
+        name: Validate API-01 OpenAPI contract
         run: npm run check:api
-      - name: Install Chromium
+      - id: chromium
+        name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: V10-B local operational acceptance gate
+      - id: acceptance
+        name: V10-B local operational acceptance gate
         run: npm run test:acceptance
       - name: Evaluate V10-C release evidence (fail closed; enforcement is opt-in)
         if: always()
+        env:
+          V10C_CI_CONCLUSION: ${{ steps.dependencies.outcome == 'success' && steps.api.outcome == 'success' && steps.chromium.outcome == 'success' && steps.acceptance.outcome == 'success' && 'success' || 'failure' }}
         run: npm run check:v10c
       - name: Preserve acceptance evidence
         if: always()
