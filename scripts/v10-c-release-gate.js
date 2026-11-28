@@ -82,7 +82,7 @@ async function main(env = process.env) {
     const acceptance = JSON.parse(readFileSync(acceptancePath, 'utf8'));
     input.localAcceptance = acceptance.localGate === 'PASS' &&
       acceptance.workingTreeModified === false ? 'PASS' : 'FAIL';
-    input.candidateSha = input.candidateSha || acceptance.sha;
+    input.acceptanceSha = acceptance.sha || null;\n    input.candidateSha = input.candidateSha || env.V10C_CANDIDATE_SHA || acceptance.sha;
   } catch { input.localAcceptance = 'NOT_VERIFIED'; }
 
   input.candidateSha = input.candidateSha || env.GITHUB_SHA || '';
