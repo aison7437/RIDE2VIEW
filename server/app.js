@@ -38,6 +38,7 @@ const { createSupplyAuthority } = require('./property/supply-authority');
 const { createSupplyRoutes } = require('./property/routes');
 const { searchProperties } = require('../ai/Core/journey-orchestrator/search-adapter');
 const { createPaymentAuthority, createPaymentIntentAuthority, createProviderBoundary, createPaymentSideEffectOutbox, createSideEffectRuntime, createPaymentInitiationRuntime, createProviderCallbackRuntime } = require('./payments');
+const { createBookingPaymentNotificationHandler } = require('./payments/booking-payment-notification');
 const { createDispatchAuthority } = require('./mobility/dispatch');
 const { createSafetyAuthority } = require('./safety');
 const { createReservationAuthority } = require('./scheduling/reservations');
@@ -66,7 +67,7 @@ function createApp(options={}) {
   function audit(user,action,id,details={}) {db.prepare('INSERT INTO audit(actor_id,action,entity_id,details,created_at) VALUES(?,?,?,?,?)').run(user?.id || null,action,id,JSON.stringify(details),new Date().toISOString());}
   function notify(id,message) {db.prepare('INSERT INTO notifications VALUES(?,?,?,?)').run(randomUUID(),id,message,new Date().toISOString());}
   const sideEffects=createPaymentSideEffectOutbox({db,handlers:{
-    BOOKING_PAYMENT_VERIFIED:payload=>notify(payload.customerId,'Payment verified. Viewing confirmed; driver assignment pending.'),
+    BOOKING_PAYMENT_VERIFIED:createBookingPaymentNotificationHandler({db}),
     COMMERCE_PAYMENT_VERIFIED:()=>{}
   }});
   paymentAuthority=createPaymentAuthority({db,audit,notify,sideEffects,ledger:createLedgerAuthority({db,audit})});
