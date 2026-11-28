@@ -49,10 +49,12 @@ function normalizeGrantInput(input) {
   if (expiresAt && Date.parse(expiresAt) <= Date.parse(validFrom)) {
     throw new TypeError('expiresAt must be later than validFrom');
   }
+  const purpose = requiredString(input.purpose, 'purpose');
+  if (!PURPOSES.has(purpose)) throw new TypeError('purpose is not supported');
   return Object.freeze({
     subjectId: requiredString(input.subjectId, 'subjectId'),
     recipientId: requiredString(input.recipientId, 'recipientId'),
-    purpose: requiredString(input.purpose, 'purpose'),
+    purpose,
     resourceTypes: uniqueAllowed(input.resourceTypes, RESOURCE_TYPES, 'resourceTypes'),
     actions: uniqueAllowed(input.actions, ACTIONS, 'actions'),
     validFrom,
