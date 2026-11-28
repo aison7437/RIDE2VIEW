@@ -1,0 +1,37 @@
+name: Ride2Health security tests
+
+on:
+  pull_request:
+    paths:
+      - 'server/health/**'
+      - 'tests/ridehealth-*.test.js'
+      - '.github/workflows/ridehealth-security.yml'
+  push:
+    branches:
+      - 'feature/r2h-05-authorization-enforcement'
+    paths:
+      - 'server/health/**'
+      - 'tests/ridehealth-*.test.js'
+      - '.github/workflows/ridehealth-security.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  ridehealth-unit-tests:
+    name: R2H policy and gate tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run Ride2Health security tests
+        run: >-
+          node --test
+          tests/ridehealth-authorization.test.js
+          tests/ridehealth-consent-repository.test.js
+          tests/ridehealth-authorization-gate.test.js
