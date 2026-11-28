@@ -41,6 +41,17 @@
     },
     {
       "file": "server/app.js",
+      "marker": "path==='/api/health/build'",
+      "operations": [
+        {
+          "path": "/api/health/build",
+          "parameters": [],
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "file": "server/app.js",
       "marker": "path==='/api/health'",
       "operations": [
         {

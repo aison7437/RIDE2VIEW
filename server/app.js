@@ -38,6 +38,7 @@ const { createSupplyAuthority } = require('./property/supply-authority');
 const { createSupplyRoutes } = require('./property/routes');
 const { searchProperties } = require('../ai/Core/journey-orchestrator/search-adapter');
 const { createPaymentAuthority, createPaymentIntentAuthority, createProviderBoundary, createPaymentSideEffectOutbox, createSideEffectRuntime, createPaymentInitiationRuntime, createProviderCallbackRuntime } = require('./payments');
+const { createBookingPaymentNotificationHandler } = require('./payments/booking-payment-notification');
 const { createDispatchAuthority } = require('./mobility/dispatch');
 const { createSafetyAuthority } = require('./safety');
 const { createReservationAuthority } = require('./scheduling/reservations');
@@ -66,7 +67,7 @@ function createApp(options={}) {
   function audit(user,action,id,details={}) {db.prepare('INSERT INTO audit(actor_id,action,entity_id,details,created_at) VALUES(?,?,?,?,?)').run(user?.id || null,action,id,JSON.stringify(details),new Date().toISOString());}
   function notify(id,message) {db.prepare('INSERT INTO notifications VALUES(?,?,?,?)').run(randomUUID(),id,message,new Date().toISOString());}
   const sideEffects=createPaymentSideEffectOutbox({db,handlers:{
-    BOOKING_PAYMENT_VERIFIED:payload=>notify(payload.customerId,'Payment verified. Viewing confirmed; driver assignment pending.'),
+    BOOKING_PAYMENT_VERIFIED:createBookingPaymentNotificationHandler({db}),
     COMMERCE_PAYMENT_VERIFIED:()=>{}
   }});
   paymentAuthority=createPaymentAuthority({db,audit,notify,sideEffects,ledger:createLedgerAuthority({db,audit})});
@@ -142,6 +143,7 @@ function createApp(options={}) {
       }
       if(path.startsWith('/api/') && !path.startsWith('/api/health')) {const quota=apiLimiter(req.socket.remoteAddress || 'unknown');if(!quota.allowed){res.setHeader('Retry-After',String(quota.retryAfter));fail(429,'API rate limit exceeded');}}
       if(path==='/api/health/live' && method==='GET') return send(200,{status:'ok'});
+      if(path==='/api/health/build' && method==='GET') {const commitSha=String(environment.VERCEL_GIT_COMMIT_SHA||environment.GITHUB_SHA||'').toLowerCase();return send(200,{status:commitSha?'ok':'unknown',commitSha:/^[a-f0-9]{40}$/.test(commitSha)?commitSha:null});}
       if((path==='/api/health'||path==='/api/health/ready') && method==='GET') {
         try {
           const database=db.prepare('SELECT 1 AS ready').get().ready===1;
