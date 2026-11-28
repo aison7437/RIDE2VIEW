@@ -10148,6 +10148,35 @@
           }
         }
       }
+    },
+    "/api/health/build": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "GET health / build",
+        "description": "Returns the deployed application commit SHA when the platform provides it. Public, non-sensitive deployment identity used for staging release verification; returns null when unavailable.",
+        "operationId": "get_health_build",
+        "security": [],
+        "x-r2v-route-sources": [
+          {
+            "file": "server/app.js",
+            "marker": "path==='/api/health/build'"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deployment identity; commitSha is null when the platform does not expose a valid SHA.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildIdentityResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -10424,6 +10453,30 @@
           "code": {
             "type": "string",
             "pattern": "^[0-9]{6}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "BuildIdentityResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "commitSha"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unknown"
+            ]
+          },
+          "commitSha": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-f0-9]{40}$"
           }
         },
         "additionalProperties": false
