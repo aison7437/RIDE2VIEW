@@ -8,7 +8,14 @@ async function probe(base,fetchFn=fetch,expectedSha=process.env.V10C_EXPECTED_ST
   if(!r.ok)throw new Error(path+' returned '+r.status);
   await r.json();
  }
- if(expectedSha){\n  if(!/^[a-f0-9]{40}$/i.test(expectedSha))throw new Error('V10C_EXPECTED_STAGING_SHA must be a full 40-character commit SHA');\n  const build=await fetchFn(url.origin+'/api/health/build',{redirect:'error',signal:AbortSignal.timeout(10000)});\n  if(!build.ok)throw new Error('/api/health/build returned '+build.status);\n  const identity=await build.json();\n  if(identity.commitSha!==expectedSha.toLowerCase())throw new Error('Staging deployment SHA mismatch');\n }\n const denied=await fetchFn(url.origin+'/api/admin/audit',{redirect:'error',signal:AbortSignal.timeout(10000)});
+ if(expectedSha){
+  if(!/^[a-f0-9]{40}$/i.test(expectedSha))throw new Error('V10C_EXPECTED_STAGING_SHA must be a full 40-character commit SHA');
+  const build=await fetchFn(url.origin+'/api/health/build',{redirect:'error',signal:AbortSignal.timeout(10000)});
+  if(!build.ok)throw new Error('/api/health/build returned '+build.status);
+  const identity=await build.json();
+  if(identity.commitSha!==expectedSha.toLowerCase())throw new Error('Staging deployment SHA mismatch');
+ }
+ const denied=await fetchFn(url.origin+'/api/admin/audit',{redirect:'error',signal:AbortSignal.timeout(10000)});
  if(denied.status!==401)throw new Error('Anonymous administrator access did not return 401');
  return {status:'passed',scope:expectedSha?'HTTPS, liveness, readiness, deployed SHA parity, anonymous administrator denial':'HTTPS, liveness, readiness, anonymous administrator denial',commitSha:expectedSha||null};
 }
