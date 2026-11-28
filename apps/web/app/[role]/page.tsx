@@ -155,6 +155,11 @@ export default function RolePage() {
       {status==='error'&&<p role="alert">Unable to verify access. Please try again later.</p>}
       {status==='ready'&&<p>Welcome, {account?.name||'Ride2View member'}.</p>}
     </section>
+    {status==='ready'&&role==='customer'&&<section className="health-entry" aria-labelledby="ride2health-entry-title">
+      <div className="health-entry-icon" aria-hidden="true">♡</div>
+      <div className="health-entry-copy"><p className="health-eyebrow">YOUR WELLNESS SPACE</p><h2 id="ride2health-entry-title">Ride2Health AI</h2><p>Your personal health and wellness centre, within Ride2View.</p></div>
+      <a className="health-entry-link" href="/ride2health">Open Ride2Health <span aria-hidden="true">→</span></a>
+    </section>}
     {status==='ready'&&role==='customer'&&<section><h2>Property preferences</h2>
       <p>Complete these preferences before requesting a property viewing.</p>
       <form onSubmit={saveCustomerProfile}>
