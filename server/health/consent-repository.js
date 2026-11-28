@@ -233,6 +233,11 @@ function createConsentRepository(pool) {
       }
       const scope = locked.rows[0];
       if (scope.status === 'REVOKED') return { grantId: id, revoked: true, replayed: true };
+      if (scope.status !== 'ACTIVE') {
+        const error = new Error('CONSENT_NOT_ACTIVE');
+        error.code = 'CONSENT_NOT_ACTIVE';
+        throw error;
+      }
 
       const stream = await lockStream(client, scope.subject_id, scope.recipient_id, scope.purpose);
       const eventResult = await appendEvent(client, stream, scope, 'REVOKED', actor, { reasonCode: why });
@@ -289,6 +294,8 @@ function createConsentRepository(pool) {
         purpose,
         resourceType,
         action,
+        startsAt: new Date(result.rows[0].valid_from).toISOString(),
+        expiresAt: result.rows[0].expires_at == null ? null : new Date(result.rows[0].expires_at).toISOString(),
         consentVersion: Number(result.rows[0].status_version)
       }), client);
     });
