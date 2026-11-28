@@ -63,6 +63,23 @@ test('missing or purpose-mismatched lawful basis is denied', () => {
   assert.equal(evaluateHealthAccess(mismatch, NOW).code, DENY.PURPOSE_MISMATCH);
 });
 
+test('consent-based processing requires an active exact-purpose, recipient, resource and action grant', () => {
+  const input = base();
+  input.lawfulBasis = { verified: true, code: 'CONSENT', purpose: 'PERSONAL_RECORD_ACCESS' };
+  assert.equal(evaluateHealthAccess(input, NOW).code, DENY.CONSENT_REQUIRED);
+  input.consent = {
+    status: 'ACTIVE', subjectId: 'patient-a', purpose: 'PERSONAL_RECORD_ACCESS',
+    recipientId: 'patient-a', resourceTypes: ['Observation'], actions: ['read'],
+    startsAt: '2026-01-01T00:00:00.000Z', expiresAt: '2027-01-01T00:00:00.000Z', version: 2
+  };
+  assert.equal(evaluateHealthAccess(input, NOW).allowed, true);
+  input.consent.status = 'REVOKED'; input.consent.withdrawnAt = '2026-11-28T11:59:00.000Z';
+  assert.equal(evaluateHealthAccess(input, NOW).code, DENY.CONSENT_REVOKED);
+  input.consent.status = 'ACTIVE'; delete input.consent.withdrawnAt;
+  input.consent.recipientId = 'another-recipient';
+  assert.equal(evaluateHealthAccess(input, NOW).code, DENY.CONSENT_SCOPE_MISMATCH);
+});
+
 test('clinician needs verified current credential and an active scoped care relationship', () => {
   const input = base();
   input.actor = { id: 'clinician-1', status: 'ACTIVE', healthRole: 'verified_clinician', platformRole: 'clinician', organizationId: 'clinic-1' };
