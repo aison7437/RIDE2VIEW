@@ -1,6 +1,6 @@
 'use strict';
 
-const { createHash, createHmac, timingSafeEqual } = require('node:crypto');
+const { createHash, createHmac } = require('node:crypto');
 
 const EVENT_TYPES = new Set([
   'HEALTH_ACCESS_DECISION',
@@ -102,7 +102,7 @@ function createHealthAuditRepository(pool, options = {}) {
   }
 
   async function append(input) {
-    const event = normalizeAuditEvent(input, clock);
+    // The persistence boundary owns event time; callers cannot backdate or future-date evidence.\n    const event = normalizeAuditEvent({ ...input, occurredAt: undefined }, clock);
     const actorRef = hmac256(key, 'actor:' + event.actorId);
     const subjectRef = hmac256(key, 'subject:' + event.subjectId);
     const resourceRef = event.resourceRefHash
