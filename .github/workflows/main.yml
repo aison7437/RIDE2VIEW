@@ -12,6 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Test the exact candidate SHA; the default PR merge ref is a different commit.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -36,6 +39,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: v10-b-acceptance-${{ github.sha }}
+          name: v10-b-acceptance-${{ github.event.pull_request.head.sha || github.sha }}
           path: acceptance-evidence/
           if-no-files-found: error
