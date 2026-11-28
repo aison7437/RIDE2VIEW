@@ -35,3 +35,4 @@ jobs:
           tests/ridehealth-authorization.test.js
           tests/ridehealth-consent-repository.test.js
           tests/ridehealth-authorization-gate.test.js
+          tests/ridehealth-audit-repository.test.js
