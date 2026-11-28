@@ -81,8 +81,12 @@ CREATE TABLE IF NOT EXISTS r2h.consent_idempotency (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Default-deny schema access and immutable evidence/grant rows for PUBLIC.
+-- The migration role owns these objects. Runtime access must be explicitly granted.
+REVOKE ALL ON SCHEMA r2h FROM PUBLIC;
+REVOKE UPDATE, DELETE, TRUNCATE ON r2h.consent_grants, r2h.consent_events FROM PUBLIC;
 -- Application roles must receive only the minimum required grants.
--- The migration role owns these objects. The runtime role must not own them.
+-- The runtime role must not own these objects.
 -- Example hardening to apply after creating dedicated roles:
 -- REVOKE UPDATE, DELETE, TRUNCATE ON r2h.consent_events FROM r2h_runtime;
 -- GRANT SELECT, INSERT ON r2h.consent_events TO r2h_runtime;
