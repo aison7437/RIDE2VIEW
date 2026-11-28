@@ -102,7 +102,8 @@ function createHealthAuditRepository(pool, options = {}) {
   }
 
   async function append(input) {
-    // The persistence boundary owns event time; callers cannot backdate or future-date evidence.\n    const event = normalizeAuditEvent({ ...input, occurredAt: undefined }, clock);
+    // The persistence boundary owns event time; callers cannot backdate or future-date evidence.
+    const event = normalizeAuditEvent({ ...input, occurredAt: undefined }, clock);
     const actorRef = hmac256(key, 'actor:' + event.actorId);
     const subjectRef = hmac256(key, 'subject:' + event.subjectId);
     const resourceRef = event.resourceRefHash
