@@ -29,6 +29,7 @@ jobs:
       - name: Evaluate V10-C release evidence (fail closed; enforcement is opt-in)
         if: always()
         env:
+          V10C_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           V10C_CI_CONCLUSION: ${{ steps.dependencies.outcome == 'success' && steps.api.outcome == 'success' && steps.chromium.outcome == 'success' && steps.acceptance.outcome == 'success' && 'success' || 'failure' }}
         run: npm run check:v10c
       - name: Preserve acceptance evidence
