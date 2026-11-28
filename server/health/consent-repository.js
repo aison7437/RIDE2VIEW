@@ -160,6 +160,7 @@ function createConsentRepository(pool) {
     }));
 
     return inTransaction(async client => {
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [grant.idempotencyKey]);
       const prior = await client.query(
         'SELECT request_hash, grant_id FROM r2h.consent_idempotency WHERE idempotency_key=$1 FOR UPDATE',
         [grant.idempotencyKey]
