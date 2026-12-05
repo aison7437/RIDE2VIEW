@@ -27,6 +27,8 @@ Identity V2 must be reconciled with the operational mobility authorities before 
 
 ### Android client
 
+The initial Android client scaffold is committed under `apps/ride2go-android`, using the existing Expo project identity `Ride2View` / `ride2view` and the previously established Expo SDK 57 baseline. It implements OTP sign-in, server-side driver-role gating, onboarding status, availability, offer/trip views, arrival, pickup-code start, completion and external navigation handoff. It does not yet capture/upload documents, run background GPS, provide push notifications, or display earnings. Driver acceptance remains disabled until an immutable gross fare, platform fee and driver-share disclosure is returned by the server. The real Expo project ID and Android application package must be verified before EAS device builds; no duplicate Expo project is to be created.
+
 Use Expo / React Native with Android as the first target. Keep UI state local; keep business state authoritative on the server. Persist only the minimum session material using platform-secure storage. Do not store identity documents, pickup codes, payment references, or long-lived secrets in ordinary AsyncStorage or logs.
 
 Screens:
@@ -166,6 +168,7 @@ Android build/test commands will be added with the Expo app and its pinned SDK/t
 - A payout is not marked paid without an actual provider/reference and reconciliation evidence.
 
 ### Android
+- Expo SDK 57 dependency compatibility and Android JavaScript bundle pass in CI.
 - App builds for Android with pinned Expo SDK and reproducible lockfile.
 - Session survives app restart securely and logout invalidates local session.
 - Permissions are requested only when needed and denial does not crash the app.
