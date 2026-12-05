@@ -113,3 +113,17 @@ test('HTTP workspace selection cannot elevate a pending role and admin approval 
  const noAdmin=await call('/api/admin/roles/requests',{cookie,workspace:'admin'});
  assert.equal(noAdmin.status,403);
 });
+
+test('role grant audit events are append-only and trusted admin promotion is recorded',()=>{
+ const db=openStore(':memory:');
+ try{
+  user(db,'promoted','customer',1);
+  db.prepare("UPDATE users SET role='admin' WHERE id='promoted'").run();
+  const grants=createRoleGrants({db});
+  assert.equal(grants.active('promoted','admin'),true);
+  const event=db.prepare("SELECT id FROM user_role_grant_events WHERE user_id='promoted' AND role='admin' AND event='APPROVED' ORDER BY created_at DESC LIMIT 1").get();
+  assert.ok(event?.id);
+  assert.throws(()=>db.prepare("UPDATE user_role_grant_events SET reason='tampered' WHERE id=?").run(event.id),/ROLE_GRANT_EVENT_IMMUTABLE/);
+  assert.throws(()=>db.prepare("DELETE FROM user_role_grant_events WHERE id=?").run(event.id),/ROLE_GRANT_EVENT_IMMUTABLE/);
+ }finally{db.close();}
+});
