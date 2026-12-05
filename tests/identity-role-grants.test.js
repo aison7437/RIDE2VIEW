@@ -6,6 +6,22 @@ const {createRoleGrants}=require('../server/identity/role-grants');
 const {createApp}=require('../server/app');
 const {createHash,randomUUID}=require('node:crypto');
 
+
+function addAgentEvidence(db,id){
+ const expires=new Date(Date.now()+30*86400000).toISOString(),at=new Date().toISOString();
+ for(const kind of ['identity','agency'])db.prepare("INSERT INTO supply_checks(kind,target_id,status,revision,evidence,expires_at,updated_at) VALUES(?,?,'APPROVED',1,'[]',?,?)").run(kind,id,expires,at);
+}
+function addDriverEvidence(db,id){
+ const expires=new Date(Date.now()+30*86400000).toISOString(),at=new Date().toISOString();
+ db.prepare('INSERT INTO driver_profiles(user_id,payload,revision,online,updated_at) VALUES(?,?,1,0,?)').run(id,JSON.stringify({capacity:4,plate:'KAA123A'}),at);
+ const ids=[];
+ for(const kind of ['identity','selfie','licence','permit','registration','insurance','inspection']){
+  const docId='doc-'+kind+'-'+id;ids.push(docId);
+  db.prepare('INSERT INTO mobility_documents(id,owner_id,kind,name,mime,content,sha256,expires_at,created_at) VALUES(?,?,?,?,?,?,?,?,?)').run(docId,id,kind,kind,'application/pdf',Buffer.from('%PDF-test'), 'test-hash',expires,at);
+ }
+ db.prepare('INSERT INTO mobility_checks(subject_id,kind,status,revision,profile_revision,evidence,reason,reviewer_id,expires_at,updated_at) VALUES(?,'+'\'driver\''+',\'APPROVED\',1,1,?,NULL,NULL,?,?)').run(id,JSON.stringify(ids),expires,at);
+}
+
 function user(db,id,role,verified=1){
  db.prepare('INSERT INTO users(id,email,name,password,role,verified) VALUES(?,?,?,?,?,?)')
    .run(id,id+'@example.test',id,'not-a-real-password-hash',role,verified);
@@ -26,6 +42,7 @@ test('one identity can hold independently approved agent and driver grants',()=>
  try{
   user(db,'multi','customer',1);user(db,'admin','admin',1);
   db.prepare("INSERT INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reviewed_by,reason,created_at,updated_at) VALUES('admin','admin','ACTIVE',datetime('now'),datetime('now'),'admin','test admin',datetime('now'),datetime('now'))").run();
+  addAgentEvidence(db,'multi');addDriverEvidence(db,'multi');
   const grants=createRoleGrants({db});
   const account={id:'multi',role:'customer'};
   assert.deepEqual(grants.request(account,'agent'),{role:'agent',status:'PENDING'});
@@ -79,6 +96,7 @@ test('HTTP workspace selection cannot elevate a pending role and admin approval 
  app.db.prepare("INSERT INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reviewed_by,reason,created_at,updated_at) VALUES(?,'admin','ACTIVE',?,?,?,'test administrator',?,?)").run(adminId,at,at,adminId,at,at);
  app.db.prepare('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'),adminId,Date.now()+60000);
  const adminCookie='r2v_session='+token;
+ addAgentEvidence(app.db,registration.body.id);
  const review=await call('/api/admin/users/'+registration.body.id+'/roles/agent',{method:'POST',cookie:adminCookie,workspace:'admin',body:{decision:'APPROVED',reason:'Test evidence accepted'}});
  assert.equal(review.status,200);
  assert.equal(review.body.status,'ACTIVE');
