@@ -25,9 +25,6 @@ function addDriverEvidence(db,id){
 function user(db,id,role,verified=1){
  db.prepare('INSERT INTO users(id,email,name,password,role,verified) VALUES(?,?,?,?,?,?)')
    .run(id,id+'@example.test',id,'not-a-real-password-hash',role,verified);
- const at=new Date().toISOString();
- db.prepare("INSERT INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reason,created_at,updated_at) VALUES(?,'customer','ACTIVE',?,?,'Baseline customer workspace',?,?)").run(id,at,at,at,at);
- if(role!=='customer')db.prepare("INSERT INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reason,created_at,updated_at) VALUES(?,?,?, ?,?,?,?,?)").run(id,role,verified?'ACTIVE':'PENDING',at,verified?at:null,'Test fixture legacy role',at,at);
 }
 test('schema v29 backfills legacy roles without granting unverified agent or driver access',()=>{
  const db=openStore(':memory:');
@@ -100,7 +97,6 @@ test('HTTP workspace selection cannot elevate a pending role and admin approval 
  const adminId=randomUUID(),token='test-admin-session-token';
  app.db.prepare('INSERT INTO users(id,email,name,password,role,verified) VALUES(?,?,?,?,?,1)').run(adminId,'admin@example.test','Test Admin','unused','admin');
  const at=new Date().toISOString();
- app.db.prepare("INSERT INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reviewed_by,reason,created_at,updated_at) VALUES(?,'admin','ACTIVE',?,?,?,'test administrator',?,?)").run(adminId,at,at,adminId,at,at);
  app.db.prepare('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'),adminId,Date.now()+60000);
  const adminCookie='r2v_session='+token;
  addAgentEvidence(app.db,registration.body.id);
