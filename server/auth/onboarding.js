@@ -53,6 +53,14 @@ function createAuthOnboarding({ db, audit, otpSecret, verificationProvider, pass
     const hiddenPassword = password || passwordHash(randomBytes(48).toString('base64url'));
     db.prepare('INSERT INTO users(id,email,name,password,role,verified) VALUES(?,?,?,?,?,?)')
       .run(id, internalEmail, name, hiddenPassword, role, role === 'customer' ? 1 : 0);
+    db.prepare("INSERT INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reason,created_at,updated_at) VALUES(?,'customer','ACTIVE',?,?,'Baseline customer workspace',?,?)")
+      .run(id,at,at,at,at);
+    if(role==='agent'||role==='driver'){
+      db.prepare("INSERT INTO user_role_grants(user_id,role,status,requested_at,reason,created_at,updated_at) VALUES(?,?,'PENDING',?,'Additional workspace requires independent approval',?,?)")
+        .run(id,role,at,at,at);
+      db.prepare("INSERT INTO user_role_grant_events(id,user_id,role,event,actor_id,reason,created_at) VALUES(?,?,?,'REQUESTED',?,'Requested during account registration',?)")
+        .run(randomUUID(),id,role,id,at);
+    }
     if (channel === 'email') addContact(id, 'email', email, at);
     if (channel === 'phone') addContact(id, 'phone', phone, at);
     if (email && channel === 'phone') db.prepare("INSERT INTO auth_contacts(user_id,kind,address,verified_at,created_at) VALUES(?,'email',?,NULL,?)").run(id, email, at);
