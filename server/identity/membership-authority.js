@@ -41,7 +41,7 @@ function createIdentityMembershipAuthority({db,clock=now,isPlatformReviewer=(act
     return tx(()=>{
       const m=db.prepare('SELECT * FROM identity_memberships WHERE id=?').get(membershipId);
       if(!m)fail(404,'MEMBERSHIP_NOT_FOUND');
-      if(m.user_id!==actor.id&&!isPlatformReviewer(actor))fail(403,'MEMBERSHIP_FORBIDDEN');
+      if(m.user_id!==actor.id)fail(403,'MEMBERSHIP_FORBIDDEN');
       if(!['PENDING','APPROVED'].includes(m.status))fail(409,'MEMBERSHIP_NOT_REVIEWABLE');
       const at=clock(),id=randomUUID();
       db.prepare("INSERT INTO identity_verification_records(id,membership_id,kind,status,evidence_reference,created_at,updated_at) VALUES(?,?,?,'PENDING',?,?,?)")
