@@ -98,6 +98,7 @@ function createRoleGrants({db,audit=()=>{}}){
     if(!actor)fail(401,'Sign in to continue');
     if(!active(actor.id,'admin'))fail(403,'Administrator authorization required');
     if(!REVIEWABLE.has(role))fail(400,'Only agent and driver grants are reviewable');
+    if(actor.id===userId)fail(403,'Administrators cannot approve their own workspace grants');
     if(!['APPROVED','REJECTED','SUSPENDED','REVOKED'].includes(decision))fail(400,'Invalid role decision');
     if(typeof reason!=='string'||!reason.trim()||reason.length>1000)fail(400,'A review reason is required');
     if(decision==='APPROVED'&&expiresAt!==null&&(!Number.isFinite(Date.parse(expiresAt))||Date.parse(expiresAt)<=Date.now()))fail(400,'Grant expiry must be in the future');
@@ -105,11 +106,11 @@ function createRoleGrants({db,audit=()=>{}}){
       const account=db.prepare('SELECT verified FROM users WHERE id=?').get(userId);
       if(!account?.verified)fail(409,'Account verification must be complete before workspace approval');
       if(role==='agent'){
-        const checks=db.prepare("SELECT kind,status,expires_at FROM supply_checks WHERE target_id=? AND kind IN ('identity','agency')").all(userId);
-        const ready=['identity','agency'].every(kind=>checks.some(c=>c.kind===kind&&c.status==='APPROVED'&&c.expires_at&&c.expires_at>now()));
+        const checks=db.prepare("SELECT kind,status,expires_at,reviewer_id FROM supply_checks WHERE target_id=? AND kind IN ('identity','agency')").all(userId);
+        const ready=['identity','agency'].every(kind=>checks.some(c=>c.kind===kind&&c.status==='APPROVED'&&c.expires_at&&c.expires_at>now()&&c.reviewer_id&&c.reviewer_id!==userId));
         if(!ready)fail(409,'Agent identity and agency reviews must both be current and approved');
       }
-      if(role==='driver'&&!activeDriverReview(db,userId,'driver'))fail(409,'Driver profile and current driver document review must be approved first');
+      if(role==='driver'){const review=db.prepare("SELECT reviewer_id FROM mobility_checks WHERE subject_id=? AND kind='driver' AND status='APPROVED'").get(userId);if(!activeDriverReview(db,userId,'driver')||!review?.reviewer_id||review.reviewer_id===userId)fail(409,'Driver profile and independent current document review must be approved first');}
     }
     const prior=db.prepare('SELECT * FROM user_role_grants WHERE user_id=? AND role=?').get(userId,role);
     if(!prior)fail(404,'Role request not found');
