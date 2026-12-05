@@ -3855,7 +3855,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OpaqueJsonObject"
+                "$ref": "#/components/schemas/DriverProfileUpsert"
               }
             }
           }
@@ -10176,6 +10176,24 @@
         "type": "object",
         "additionalProperties": true,
         "description": "Payload shape is authority-defined. API-01 inventories routes without guessing business fields."
+      },
+      "DriverProfileUpsert": {
+        "type": "object",
+        "required": ["legalName", "phone", "plate", "make", "model", "licenceNumber", "vehicleCategory", "capacity", "revision"],
+        "properties": {
+          "legalName": {"type": "string", "minLength": 1, "maxLength": 100},
+          "phone": {"type": "string", "minLength": 1, "maxLength": 40},
+          "plate": {"type": "string", "minLength": 1, "maxLength": 40},
+          "make": {"type": "string", "minLength": 1, "maxLength": 60},
+          "model": {"type": "string", "minLength": 1, "maxLength": 60},
+          "licenceNumber": {"type": "string", "minLength": 1, "maxLength": 80},
+          "vehicleCategory": {"type": "string", "enum": ["car", "motorcycle"]},
+          "capacity": {"type": "integer", "minimum": 1, "maximum": 4, "description": "Car: 1–4 passenger seats. Motorcycle: exactly 1 passenger seat."},
+          "gender": {"type": "string", "enum": ["female", "male", "undisclosed"]},
+          "revision": {"type": "integer", "minimum": 0}
+        },
+        "allOf": [{"if": {"properties": {"vehicleCategory": {"const": "motorcycle"}}}, "then": {"properties": {"capacity": {"const": 1}}}}],
+        "additionalProperties": false
       },
       "ApiError": {
         "type": "object",
