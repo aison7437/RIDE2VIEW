@@ -10148,6 +10148,268 @@
           }
         }
       }
+    },
+    "/api/auth/workspaces": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "summary": "List role grants for the signed-in account",
+        "description": "Role grants are evaluated server-side. Client-selected workspace context never creates authorization.",
+        "operationId": "get_auth_workspaces",
+        "x-r2v-route-sources": [
+          {
+            "file": "server/app.js",
+            "marker": "path==='/api/auth/workspaces'"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpaqueJsonObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/api/auth/roles/{role}/request": {
+      "parameters": [
+        {
+          "name": "role",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "driver"
+            ]
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "summary": "Request an agent or driver workspace grant",
+        "description": "Role grants are evaluated server-side. Client-selected workspace context never creates authorization.",
+        "operationId": "request_auth_role",
+        "x-r2v-route-sources": [
+          {
+            "file": "server/app.js",
+            "marker": "path.match(/^\\/api\\/auth\\/roles\\/(agent|driver)\\/request$/)"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpaqueJsonObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpaqueJsonObject"
+              }
+            }
+          },
+          "description": "Empty JSON object; the requested role is selected by the route and no client-supplied privilege data is accepted."
+        }
+      }
+    },
+    "/api/admin/roles/requests": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "summary": "List pending and suspended role grants",
+        "description": "Role grants are evaluated server-side. Client-selected workspace context never creates authorization.",
+        "operationId": "get_admin_role_requests",
+        "x-r2v-route-sources": [
+          {
+            "file": "server/app.js",
+            "marker": "path==='/api/admin/roles/requests'"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpaqueJsonObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin/users/{id}/roles/{role}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "role",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "driver"
+            ]
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "summary": "Review an agent or driver role grant",
+        "description": "Role grants are evaluated server-side. Client-selected workspace context never creates authorization.",
+        "operationId": "review_admin_user_role",
+        "x-r2v-route-sources": [
+          {
+            "file": "server/app.js",
+            "marker": "path.match(/^\\/api\\/admin\\/users\\/([^/]+)\\/roles\\/(agent|driver)$/)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpaqueJsonObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpaqueJsonObject"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {

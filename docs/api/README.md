@@ -35,3 +35,7 @@ External payment or messaging adapters, deployment ingress, production credentia
 ## Maintenance procedure
 
 When changing HTTP dispatch code, update the corresponding source marker and method/path mapping in `route-inventory.json`, revise OpenAPI parameters, security and responses, then run `npm run check:api` and the complete test suite. CI fails closed when it detects a new or altered route marker missing from the reviewed inventory.
+
+## Workspace authorization
+
+The role-isolated workspace layer uses the authenticated `r2v_session` cookie plus an optional `X-R2V-Workspace` selector. The selector is resolved against an active, unexpired database role grant on every request; it cannot elevate privileges. Pending agent and driver grants are limited to profile and evidence onboarding routes. See [multi-role workspace authorization](../multi-role-authorization-v1.md) for the grant model, approval gates and route map.

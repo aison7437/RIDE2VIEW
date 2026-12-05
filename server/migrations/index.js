@@ -12,7 +12,7 @@ const {installAnalyticsSchema}=require('../analytics/schema');
 const {installMemorySchema}=require('../memory/schema');
 const {installIntelligenceSchema}=require('../intelligence/schema');
 const {installShoppingSchema}=require('../shopping/schema');
-const CURRENT_SCHEMA_VERSION=28;
+const CURRENT_SCHEMA_VERSION=29;
 function tableExists(db,name){return !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);}
 function columns(db,table){return new Set(db.prepare(`PRAGMA table_info("${String(table).replaceAll('"','""')}")`).all().map(x=>x.name));}
 function migrateLegacyPriceConfirmations(db){
@@ -103,7 +103,21 @@ const migrations=[
   expires_at TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,status TEXT NOT NULL,
   created_at TEXT NOT NULL,updated_at TEXT NOT NULL
  );CREATE INDEX auth_challenge_destination ON auth_verification_challenges(kind,destination,created_at);
- CREATE INDEX auth_challenge_expiry ON auth_verification_challenges(status,expires_at);`)}
+ CREATE INDEX auth_challenge_expiry ON auth_verification_challenges(status,expires_at);`)},
+ {version:29,name:'multi-role-authorization-grants',definition:'v29:create independent role grants and immutable grant review events; account seeding runs after the core users table exists',up:db=>db.exec(`CREATE TABLE user_role_grants(
+  user_id TEXT NOT NULL REFERENCES users(id),role TEXT NOT NULL CHECK(role IN ('customer','agent','driver','admin')),
+  status TEXT NOT NULL CHECK(status IN ('PENDING','ACTIVE','SUSPENDED','REVOKED')),
+  requested_at TEXT NOT NULL,reviewed_at TEXT,reviewed_by TEXT REFERENCES users(id),reason TEXT,
+  expires_at TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,
+  PRIMARY KEY(user_id,role)
+ );
+ CREATE TABLE user_role_grant_events(
+  id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),role TEXT NOT NULL,
+  event TEXT NOT NULL CHECK(event IN ('REQUESTED','APPROVED','REJECTED','SUSPENDED','REVOKED','REACTIVATED')),
+  actor_id TEXT REFERENCES users(id),reason TEXT NOT NULL,created_at TEXT NOT NULL
+ );
+ CREATE INDEX user_role_grants_status ON user_role_grants(user_id,status,role);
+ CREATE INDEX user_role_grant_events_user ON user_role_grant_events(user_id,created_at);`)},
 ];
 function checksum(m){return createHash('sha256').update(`${m.version}:${m.name}:${m.definition}`).digest('hex');}
 function ensureMetadata(db){db.exec("CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY,name TEXT NOT NULL,applied_at TEXT NOT NULL,checksum TEXT)");}

@@ -2,6 +2,7 @@ const { DatabaseSync } = require('node:sqlite');
 const { mkdirSync } = require('node:fs');
 const { dirname } = require('node:path');
 const { runMigrations } = require('./migrations');
+const { initializeRoleGrants } = require('./identity/role-grants');
 function openStore(path) {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
@@ -249,6 +250,7 @@ function openStore(path) {
     CREATE INDEX IF NOT EXISTS booking_customer ON bookings(customer_id);
     CREATE INDEX IF NOT EXISTS dispatch_booking ON dispatch_assignments(booking_id);
     CREATE INDEX IF NOT EXISTS dispatch_driver_status ON dispatch_assignments(driver_id,status);`);
+  initializeRoleGrants(db);
   return db;
 }
 module.exports = { openStore };
