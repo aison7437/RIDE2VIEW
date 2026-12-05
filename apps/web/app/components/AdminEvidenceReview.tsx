@@ -19,6 +19,14 @@ export default function AdminEvidenceReview(){
   setMessage('');
  },[]);
  useEffect(()=>{load().catch(e=>setMessage(e instanceof Error?e.message:'Unable to load verification queues'));},[load]);
+ async function openEvidence(path:string,id:string){
+  const r=await fetch(path+'/'+encodeURIComponent(id),{credentials:'same-origin',cache:'no-store',headers:{'x-r2v-workspace':'admin'}});
+  const data=await r.json();if(!r.ok)throw new Error(data.error||'Unable to open evidence');
+  const raw=data.content?.data;if(!Array.isArray(raw))throw new Error('Evidence content was not returned');
+  const blob=new Blob([new Uint8Array(raw)],{type:data.mime||'application/octet-stream'}),url=URL.createObjectURL(blob);
+  const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.click();
+  window.setTimeout(()=>URL.revokeObjectURL(url),60000);
+ }
  async function reviewSupply(item:SupplyReview,decision:'APPROVED'|'REJECTED'){
   const headers={'x-r2v-workspace':'admin'};
   const key='supply:'+item.kind+':'+item.target_id;setBusy(key);setMessage('');
@@ -48,8 +56,8 @@ export default function AdminEvidenceReview(){
   <label>Review expiry date<input type="date" value={expiry} onChange={e=>setExpiry(e.target.value)}/></label>
   {message&&<p role="status">{message}</p>}
   <h3>Agent identity and agency</h3>
-  {!supply.length?<p>No pending agent identity or agency checks.</p>:supply.map(item=><article key={item.kind+':'+item.target_id}><h3>{item.kind} · {item.target_id}</h3><p>{item.profile?.legal_name||'Profile pending'} · {item.profile?.agency_name||'Agency not supplied'}</p><ul>{item.documents.map(doc=><li key={doc.id}>{doc.name} · {doc.kind} · {doc.mime}</li>)}</ul><div className="workspace-actions"><button disabled={!!busy} onClick={()=>reviewSupply(item,'APPROVED')}>Approve evidence</button><button className="secondary" disabled={!!busy} onClick={()=>reviewSupply(item,'REJECTED')}>Reject evidence</button></div></article>)}
+  {!supply.length?<p>No pending agent identity or agency checks.</p>:supply.map(item=><article key={item.kind+':'+item.target_id}><h3>{item.kind} · {item.target_id}</h3><p>{item.profile?.legal_name||'Profile pending'} · {item.profile?.agency_name||'Agency not supplied'}</p><ul>{item.documents.map(doc=><li key={doc.id}>{doc.name} · {doc.kind} · {doc.mime} <button type="button" onClick={()=>openEvidence('/api/supply/documents',doc.id).catch(e=>setMessage(e instanceof Error?e.message:'Unable to open document'))}>Open evidence</button></li>)}</ul><div className="workspace-actions"><button disabled={!!busy} onClick={()=>reviewSupply(item,'APPROVED')}>Approve evidence</button><button className="secondary" disabled={!!busy} onClick={()=>reviewSupply(item,'REJECTED')}>Reject evidence</button></div></article>)}
   <h3>Driver verification</h3>
-  {!mobility.length?<p>No pending driver checks.</p>:mobility.map(item=><article key={item.subject_id+':'+item.kind}><h3>{item.account?.name||item.subject_id} · driver</h3><p>{item.account?.email||''} · profile {String(item.profile?.plate||'')}</p><ul>{item.documents.map(doc=><li key={doc.id}>{doc.name} · {doc.kind} · expires {new Date(doc.expires_at).toLocaleDateString()}</li>)}</ul><div className="workspace-actions"><button disabled={!!busy} onClick={()=>reviewDriver(item,'APPROVED')}>Approve evidence</button><button className="secondary" disabled={!!busy} onClick={()=>reviewDriver(item,'REJECTED')}>Reject evidence</button></div></article>)}
+  {!mobility.length?<p>No pending driver checks.</p>:mobility.map(item=><article key={item.subject_id+':'+item.kind}><h3>{item.account?.name||item.subject_id} · driver</h3><p>{item.account?.email||''} · profile {String(item.profile?.plate||'')}</p><ul>{item.documents.map(doc=><li key={doc.id}>{doc.name} · {doc.kind} · expires {new Date(doc.expires_at).toLocaleDateString()} <button type="button" onClick={()=>openEvidence('/api/mobility/documents',doc.id).catch(e=>setMessage(e instanceof Error?e.message:'Unable to open document'))}>Open evidence</button></li>)}</ul><div className="workspace-actions"><button disabled={!!busy} onClick={()=>reviewDriver(item,'APPROVED')}>Approve evidence</button><button className="secondary" disabled={!!busy} onClick={()=>reviewDriver(item,'REJECTED')}>Reject evidence</button></div></article>)}
  </section>;
 }
