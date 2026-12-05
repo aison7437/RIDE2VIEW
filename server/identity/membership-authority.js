@@ -103,6 +103,7 @@ function createIdentityMembershipAuthority({db,clock=now,isPlatformReviewer=(act
   }
   function assertActive({userId,role,organizationId=null}){
     role=String(role||'').toUpperCase();
+    if(requiredOrganization(role)&&!organizationId)fail(400,'ORGANIZATION_SCOPE_REQUIRED');
     const at=clock();
     const row=db.prepare("SELECT m.* FROM identity_memberships m LEFT JOIN identity_organizations o ON o.id=m.organization_id WHERE m.user_id=? AND m.role=? AND m.status='APPROVED' AND (m.expires_at IS NULL OR m.expires_at>?) AND (m.organization_id IS NULL OR o.status='ACTIVE') AND (? IS NULL OR m.organization_id=?) ORDER BY m.updated_at DESC LIMIT 1").get(userId,role,at,organizationId,organizationId);
     if(!row)fail(403,'ACTIVE_MEMBERSHIP_REQUIRED');
