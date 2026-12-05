@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
+import WorkspaceOnboarding from '../components/WorkspaceOnboarding';
 type Role = 'customer' | 'driver' | 'agent' | 'admin';
-type Account = { name?: string; role?: string };
+type Account = { id?: string; name?: string; role?: string; workspaceStatus?: 'ACTIVE'|'PENDING' };
 type RecordValue = Record<string, unknown>;
 const roles: Role[] = ['customer','driver','agent','admin'];
 const configs: Record<Role,{title:string;endpoint:string;collection:string;empty:string}> = {
@@ -27,6 +28,7 @@ function itemDetail(item:RecordValue,role:Role):string {
 }
 export function RoleWorkspace({role}:{role:Role}) {
   const [account,setAccount]=useState<Account|null>(null);
+  const [workspaceStatus,setWorkspaceStatus]=useState<'ACTIVE'|'PENDING'>('ACTIVE');
   const [status,setStatus]=useState<'loading'|'signed-out'|'forbidden'|'ready'|'error'>('loading');
   const [records,setRecords]=useState<RecordValue[]>([]);
   const [dataStatus,setDataStatus]=useState<'loading'|'ready'|'error'>('loading');
@@ -52,7 +54,10 @@ export function RoleWorkspace({role}:{role:Role}) {
         if(controller.signal.aborted)return;
         setAccount(data);
         if(data.role!==role){setStatus('forbidden');return;}
+        const grantStatus=data.workspaceStatus==='PENDING'?'PENDING':'ACTIVE';
+        setWorkspaceStatus(grantStatus);
         setStatus('ready');
+        if(grantStatus==='PENDING'){setDataStatus('ready');return;}
         if(role==='customer'){
           const profile=await fetch('/api/customer/profile',{credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:workspaceHeaders});
           if(profile.ok){
@@ -154,7 +159,8 @@ export function RoleWorkspace({role}:{role:Role}) {
       {status==='error'&&<p role="alert">Unable to verify access. Please try again later.</p>}
       {status==='ready'&&<p>Welcome, {account?.name||'Ride2View member'}.</p>}
     </section>
-    {status==='ready'&&role==='customer'&&<section><h2>Property preferences</h2>
+    {status==='ready'&&workspaceStatus==='PENDING'&&(role==='agent'||role==='driver')&&<WorkspaceOnboarding role={role} accountId={account?.id||''}/>}
+    {status==='ready'&&workspaceStatus==='ACTIVE'&&role==='customer'&&<section><h2>Property preferences</h2>
       <p>Complete these preferences before requesting a property viewing.</p>
       <form onSubmit={saveCustomerProfile}>
         <label htmlFor="customer-city">City</label><input id="customer-city" maxLength={100} required value={preferences.city} onChange={event=>setPreferences(p=>({...p,city:event.target.value}))}/>
@@ -165,7 +171,7 @@ export function RoleWorkspace({role}:{role:Role}) {
       </form>
       {profileMessage&&<p role="status">{profileMessage}</p>}
     </section>}
-    {status==='ready'&&<section><h2>{config.title}</h2>
+    {status==='ready'&&workspaceStatus==='ACTIVE'&&<section><h2>{config.title}</h2>
       {dataStatus==='loading'&&<p role="status">Loading current records…</p>}
       {dataStatus==='error'&&<p role="alert">Unable to load records. Please retry later.</p>}
       {dataStatus==='ready'&&(records.length?<ul>{records.map((item,index)=><li key={safeText(item.id)||index}><strong>{itemTitle(item,role,index)}</strong><span>{itemDetail(item,role)}</span>
