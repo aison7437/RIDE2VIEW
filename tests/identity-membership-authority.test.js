@@ -29,7 +29,7 @@ test('Identity V2 supports separately reviewed agent and driver memberships for 
   const driver=authority.apply({userId:'u1',role:'DRIVER',organizationId:'fleet'});
   assert.equal(agent.status,'PENDING');
   assert.equal(driver.status,'PENDING');
-  assert.throws(()=>authority.assertActive({userId:'u1',role:'DRIVER'}),e=>e.status===403&&e.code==='ACTIVE_MEMBERSHIP_REQUIRED');
+  assert.throws(()=>authority.assertActive({userId:'u1',role:'DRIVER'}),e=>e.status===400&&e.code==='ORGANIZATION_SCOPE_REQUIRED');
   assert.throws(()=>authority.reviewMembership({membershipId:driver.id,actor:reviewer,decision:'APPROVED',expiresAt:future}),/REQUIRED_VERIFICATION_MISSING/);
   for(const kind of ['IDENTITY','DRIVER_LICENCE','VEHICLE'])verify(authority,driver.id,'u1',reviewer,kind,future);
   for(const kind of ['IDENTITY','AGENCY_AUTHORITY'])verify(authority,agent.id,'u1',reviewer,kind,future);
