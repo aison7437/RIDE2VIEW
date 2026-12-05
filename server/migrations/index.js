@@ -103,7 +103,7 @@ const migrations=[
   expires_at TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,status TEXT NOT NULL,
   created_at TEXT NOT NULL,updated_at TEXT NOT NULL
  );CREATE INDEX auth_challenge_destination ON auth_verification_challenges(kind,destination,created_at);
- CREATE INDEX auth_challenge_expiry ON auth_verification_challenges(status,expires_at);`)}
+ CREATE INDEX auth_challenge_expiry ON auth_verification_challenges(status,expires_at);`)},
  {version:29,name:'multi-role-authorization-grants',definition:'v29:create independent role grants and immutable grant review events; account seeding runs after the core users table exists',up:db=>db.exec(`CREATE TABLE user_role_grants(
   user_id TEXT NOT NULL REFERENCES users(id),role TEXT NOT NULL CHECK(role IN ('customer','agent','driver','admin')),
   status TEXT NOT NULL CHECK(status IN ('PENDING','ACTIVE','SUSPENDED','REVOKED')),
