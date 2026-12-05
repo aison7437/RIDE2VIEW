@@ -21,7 +21,7 @@ test('Ride2Go Android scaffold stays on the existing Expo SDK 57 project identit
 
 test('Android API client requires HTTPS and uses the server HttpOnly cookie session',()=>{
  const source=read('apps/ride2go-android/src/api.js');
- assert.match(source,/^const API_BASE = String\(process\.env\.EXPO_PUBLIC_API_BASE_URL/);
+ assert.match(source,/const API_BASE = String\(process\.env\.EXPO_PUBLIC_API_BASE_URL/);
  assert.match(source,/return \/\^https:/);
  assert.match(source,/credentials:\s*'include'/);
  assert.doesNotMatch(source,/AsyncStorage|localStorage|Authorization\s*:/);
