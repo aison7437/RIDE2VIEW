@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import WorkspaceOnboarding from '../components/WorkspaceOnboarding';
+import WorkspaceAccessPanel from '../components/WorkspaceAccessPanel';
 type Role = 'customer' | 'driver' | 'agent' | 'admin';
 type Account = { id?: string; name?: string; role?: string; workspaceStatus?: 'ACTIVE'|'PENDING' };
 type RecordValue = Record<string, unknown>;
@@ -160,6 +161,7 @@ export function RoleWorkspace({role}:{role:Role}) {
       {status==='ready'&&<p>Welcome, {account?.name||'Ride2View member'}.</p>}
     </section>
     {status==='ready'&&workspaceStatus==='PENDING'&&(role==='agent'||role==='driver')&&<WorkspaceOnboarding role={role} accountId={account?.id||''}/>}
+    {status==='ready'&&workspaceStatus==='ACTIVE'&&role==='customer'&&<WorkspaceAccessPanel />}
     {status==='ready'&&workspaceStatus==='ACTIVE'&&role==='customer'&&<section><h2>Property preferences</h2>
       <p>Complete these preferences before requesting a property viewing.</p>
       <form onSubmit={saveCustomerProfile}>
