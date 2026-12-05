@@ -131,7 +131,27 @@ const migrations=[
  INSERT INTO user_role_grant_events(id,user_id,role,event,actor_id,reason,created_at)
  SELECT lower(hex(randomblob(16))),id,role,CASE WHEN verified=1 THEN 'APPROVED' ELSE 'REQUESTED' END,NULL,
  'Legacy role backfill; additional privileges retain existing verification gates',datetime('now')
- FROM users WHERE role IN ('agent','driver','admin');`)},
+ FROM users WHERE role IN ('agent','driver','admin');
+ CREATE TRIGGER user_role_grants_after_insert AFTER INSERT ON users BEGIN
+  INSERT OR IGNORE INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reason,created_at,updated_at)
+   VALUES(NEW.id,'customer','ACTIVE',datetime('now'),datetime('now'),'Baseline customer workspace',datetime('now'),datetime('now'));
+  INSERT OR IGNORE INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reason,created_at,updated_at)
+   SELECT NEW.id,NEW.role,CASE WHEN NEW.verified=1 THEN 'ACTIVE' ELSE 'PENDING' END,datetime('now'),
+    CASE WHEN NEW.verified=1 THEN datetime('now') ELSE NULL END,'Legacy role requires independent verification',datetime('now'),datetime('now')
+   WHERE NEW.role IN ('agent','driver','admin');
+  INSERT INTO user_role_grant_events(id,user_id,role,event,actor_id,reason,created_at)
+   VALUES(lower(hex(randomblob(16))),NEW.id,'customer','APPROVED',NULL,'Baseline customer workspace',datetime('now'));
+  INSERT INTO user_role_grant_events(id,user_id,role,event,actor_id,reason,created_at)
+   SELECT lower(hex(randomblob(16))),NEW.id,NEW.role,CASE WHEN NEW.verified=1 THEN 'APPROVED' ELSE 'REQUESTED' END,NULL,
+    'Initial legacy role grant',datetime('now') WHERE NEW.role IN ('agent','driver','admin');
+ END;
+ CREATE TRIGGER user_admin_role_grant_after_update AFTER UPDATE OF role ON users
+ WHEN NEW.role='admin' AND NEW.verified=1 BEGIN
+  INSERT OR IGNORE INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reason,created_at,updated_at)
+   VALUES(NEW.id,'admin','ACTIVE',datetime('now'),datetime('now'),'Administrator provisioned through trusted account update',datetime('now'),datetime('now'));
+  INSERT INTO user_role_grant_events(id,user_id,role,event,actor_id,reason,created_at)
+   VALUES(lower(hex(randomblob(16))),NEW.id,'admin','APPROVED',NULL,'Administrator provisioned through trusted account update',datetime('now'));
+ END;`)},
 ];
 function checksum(m){return createHash('sha256').update(`${m.version}:${m.name}:${m.definition}`).digest('hex');}
 function ensureMetadata(db){db.exec("CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY,name TEXT NOT NULL,applied_at TEXT NOT NULL,checksum TEXT)");}
