@@ -53,4 +53,4 @@ After setting the actual Expo project ID and configuring EAS credentials:
 eas build --platform android --profile preview
 ```
 
-The placeholder project ID in `app.json` must be replaced with the already-authorized Ride2View Expo project ID. Do not create a second Expo project without an explicit decision.
+The existing Expo project ID and Android application package must be verified before building. Neither is guessed or replaced here.
