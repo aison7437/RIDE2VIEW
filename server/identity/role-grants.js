@@ -1,6 +1,7 @@
 'use strict';
 
 const {randomUUID}=require('node:crypto');
+const {active:activeDriverReview}=require('../mobility/onboarding/eligibility');
 const ROLES=new Set(['customer','agent','driver','admin']);
 const REVIEWABLE=new Set(['agent','driver']);
 const now=()=>new Date().toISOString();
@@ -13,12 +14,21 @@ function createRoleGrants({db,audit=()=>{}}){
     if(!ROLES.has(role))return false;
     return Boolean(db.prepare("SELECT 1 FROM user_role_grants WHERE user_id=? AND role=? AND status='ACTIVE' AND (expires_at IS NULL OR expires_at>?)").get(userId,role,at));
   }
-  function resolve(user,requestedRole){
+  function pendingOnboardingAllowed(role,path){
+    if(path==='/api/auth/me')return true;
+    if(role==='agent')return path==='/api/agent/profile'||path==='/api/supply/documents'||/^\\/api\\/supply\\/documents\\/[^/]+$/.test(path)||/^\\/api\\/supply\\/checks\\/(identity|agency)\\/[^/]+\\/submit$/.test(path);
+    if(role==='driver')return path==='/api/driver/profile'||path==='/api/mobility/dashboard'||path==='/api/mobility/documents'||/^\\/api\\/mobility\\/documents\\/[^/]+$/.test(path)||path==='/api/mobility/checks/driver/submit';
+    return false;
+  }
+  function resolve(user,requestedRole,path=''){
     if(!user)return null;
     const fallback=active(user.id,user.role)?user.role:'customer';
     const role=requestedRole||fallback;
-    if(!ROLES.has(role)||!active(user.id,role))fail(403,'This workspace is not approved for this account');
-    return {...user,role,roles:rows(user.id).filter(x=>x.status==='ACTIVE').map(x=>x.role)};
+    if(!ROLES.has(role))fail(403,'This workspace is not approved for this account');
+    const grant=db.prepare('SELECT status FROM user_role_grants WHERE user_id=? AND role=?').get(user.id,role);
+    if(grant?.status==='ACTIVE'&&active(user.id,role))return {...user,role,workspaceStatus:'ACTIVE',roles:rows(user.id).filter(x=>x.status==='ACTIVE').map(x=>x.role)};
+    if(grant?.status==='PENDING'&&pendingOnboardingAllowed(role,path))return {...user,role,workspaceStatus:'PENDING',roles:rows(user.id).filter(x=>x.status==='ACTIVE').map(x=>x.role)};
+    fail(403,'This workspace is not approved for this account');
   }
   function workspaces(user){
     if(!user)fail(401,'Sign in to continue');
@@ -49,6 +59,16 @@ function createRoleGrants({db,audit=()=>{}}){
     if(!['APPROVED','REJECTED','SUSPENDED','REVOKED'].includes(decision))fail(400,'Invalid role decision');
     if(typeof reason!=='string'||!reason.trim()||reason.length>1000)fail(400,'A review reason is required');
     if(decision==='APPROVED'&&expiresAt!==null&&(!Number.isFinite(Date.parse(expiresAt))||Date.parse(expiresAt)<=Date.now()))fail(400,'Grant expiry must be in the future');
+    if(decision==='APPROVED'){
+      const account=db.prepare('SELECT verified FROM users WHERE id=?').get(userId);
+      if(!account?.verified)fail(409,'Account verification must be complete before workspace approval');
+      if(role==='agent'){
+        const checks=db.prepare("SELECT kind,status,expires_at FROM supply_checks WHERE target_id=? AND kind IN ('identity','agency')").all(userId);
+        const ready=['identity','agency'].every(kind=>checks.some(c=>c.kind===kind&&c.status==='APPROVED'&&c.expires_at&&c.expires_at>now()));
+        if(!ready)fail(409,'Agent identity and agency reviews must both be current and approved');
+      }
+      if(role==='driver'&&!activeDriverReview(db,userId,'driver'))fail(409,'Driver profile and current driver document review must be approved first');
+    }
     const prior=db.prepare('SELECT * FROM user_role_grants WHERE user_id=? AND role=?').get(userId,role);
     if(!prior)fail(404,'Role request not found');
     if(decision==='APPROVED'&&prior.status!=='PENDING'&&prior.status!=='SUSPENDED')fail(409,'Only pending or suspended grants can be approved');
