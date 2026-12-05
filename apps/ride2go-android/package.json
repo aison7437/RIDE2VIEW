@@ -1,0 +1,19 @@
+{
+  "name": "ride2go-driver-android",
+  "version": "1.0.0",
+  "private": true,
+  "main": "node_modules/expo/AppEntry.js",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "doctor": "expo-doctor"
+  },
+  "dependencies": {
+    "expo": "57.0.34",
+    "react": "19.2.3",
+    "react-native": "0.86.3"
+  }
+}

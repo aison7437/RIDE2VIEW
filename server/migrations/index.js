@@ -13,7 +13,7 @@ const {installMemorySchema}=require('../memory/schema');
 const {installIntelligenceSchema}=require('../intelligence/schema');
 const {installShoppingSchema}=require('../shopping/schema');
 const {installIdentityMembershipSchema}=require('../identity/schema');
-const CURRENT_SCHEMA_VERSION=29;
+const CURRENT_SCHEMA_VERSION=30;
 function tableExists(db,name){return !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);}
 function columns(db,table){return new Set(db.prepare(`PRAGMA table_info("${String(table).replaceAll('"','""')}")`).all().map(x=>x.name));}
 function migrateLegacyPriceConfirmations(db){
@@ -105,8 +105,15 @@ const migrations=[
   created_at TEXT NOT NULL,updated_at TEXT NOT NULL
  );CREATE INDEX auth_challenge_destination ON auth_verification_challenges(kind,destination,created_at);
  CREATE INDEX auth_challenge_expiry ON auth_verification_challenges(status,expires_at);`)},
- {version:29,name:'identity-v2-membership-foundation',definition:'v29:add isolated organization membership review evidence and append-only audit tables without changing legacy authorization',up:installIdentityMembershipSchema}
+ {version:29,name:'identity-v2-membership-foundation',definition:'v29:add isolated organization membership review evidence and append-only audit tables without changing legacy authorization',up:installIdentityMembershipSchema},
+ {version:30,name:'explicit-mobility-vehicle-category',definition:'v30:add explicit car or motorcycle classification; legacy profiles remain unclassified and offline until reviewed',up:addMobilityVehicleCategory}
 ];
+function addMobilityVehicleCategory(db){
+ const c=columns(db,'driver_profiles');
+ if(!c.has('vehicle_category'))db.exec("ALTER TABLE driver_profiles ADD COLUMN vehicle_category TEXT CHECK(vehicle_category IS NULL OR vehicle_category IN ('car','motorcycle'))");
+ // Legacy category is intentionally not inferred from make/model. Force a fresh profile review.
+ db.exec("UPDATE driver_profiles SET online=0 WHERE vehicle_category IS NULL");
+}
 function checksum(m){return createHash('sha256').update(`${m.version}:${m.name}:${m.definition}`).digest('hex');}
 function ensureMetadata(db){db.exec("CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY,name TEXT NOT NULL,applied_at TEXT NOT NULL,checksum TEXT)");}
 function runMigrations(db){

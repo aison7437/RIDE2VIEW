@@ -2,7 +2,7 @@
 
 This release replaces approval flags with a private, reviewed driver/vehicle evidence lifecycle, adds protected rider eligibility, and connects standalone Ride2Go trips to the same driver supply used by property viewings. Reviews are performed by operations. No government registry, biometric, university, map, GPS or payment collection provider is connected to this new workflow.
 
-## Pilot onboarding policy
+## Explicit vehicle category (schema migration v30)\n\nEvery driver profile must declare `vehicleCategory` as `car` or `motorcycle`. Cars accept 1–4 passenger seats; motorcycles require exactly one passenger seat. Category is stored in the dedicated `driver_profiles.vehicle_category` column and mirrored in the versioned profile payload. Legacy profiles are not classified from make/model and are forced offline by migration v30. They remain ineligible until the driver submits an explicit category and operations re-reviews the changed profile. Category or other material profile changes invalidate driver and Women-Only driver approvals. Dispatch rechecks the explicit category and category-specific capacity server-side.\n\n## Pilot onboarding policy
 
 The checklist below is an explicit operating policy. It does not assert that a submitted document is genuine or that all Kenyan legal licensing requirements have been satisfied. Production transport operation requires the operator's regulatory assessment and real documentary review.
 

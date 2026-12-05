@@ -50,9 +50,10 @@ test('versioned migration registers V2 without changing existing authorization',
  const db=new DatabaseSync(':memory:');
  db.exec("PRAGMA foreign_keys=ON;CREATE TABLE users(id TEXT PRIMARY KEY,email TEXT,name TEXT,password TEXT,role TEXT NOT NULL,verified INTEGER);");
  assert.equal(runMigrations(db),CURRENT_SCHEMA_VERSION);
- assert.equal(CURRENT_SCHEMA_VERSION,29);
+ assert.equal(CURRENT_SCHEMA_VERSION,30);
  assert.equal(db.prepare("SELECT name FROM schema_migrations WHERE version=29").get().name,'identity-v2-membership-foundation');
  assert.equal(db.prepare('SELECT count(*) AS n FROM identity_memberships').get().n,0);
- assert.equal(runMigrations(db),29);
+ assert.equal(db.prepare("SELECT name FROM schema_migrations WHERE version=30").get().name,'explicit-mobility-vehicle-category');
+ assert.equal(runMigrations(db),30);
  db.close();
 });

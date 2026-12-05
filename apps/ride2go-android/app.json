@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Ride2View",
+    "slug": "ride2view",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "scheme": "ride2view",
+    "platforms": [
+      "android"
+    ],
+    "android": {
+      "versionCode": 1,
+      "permissions": []
+    }
+  }
+}

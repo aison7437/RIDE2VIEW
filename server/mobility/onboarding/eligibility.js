@@ -21,7 +21,12 @@ function assertDriver(db,id,tier='general',passengers=1,{requireOnline=true,atTi
  const row=db.prepare('SELECT * FROM driver_profiles WHERE user_id=?').get(id);
  if(!user?.verified||!row||!active(db,id,'driver',atTime)||requireOnline&&!row.online)error('Driver must have current reviewed documents and be online');
  const profile=JSON.parse(row.payload);
+ const vehicleCategory=row.vehicle_category||profile.vehicleCategory;
+ if(!['car','motorcycle'].includes(vehicleCategory))error('Explicit car or motorcycle category is required before dispatch');
+ if(vehicleCategory==='motorcycle'&&(profile.capacity!==1||passengers>1))error('Motorcycles are limited to one passenger');
+ if(vehicleCategory==='car'&&(profile.capacity<1||profile.capacity>4))error('Car passenger capacity must be between one and four');
  if(profile.capacity<passengers)error('Vehicle capacity is insufficient');
+ profile.vehicleCategory=vehicleCategory;
  if(tier==='women'&&(profile.gender!=='female'||!active(db,id,'women_driver',atTime)))error('Verified female driver required for Women-Only');
  return profile;
 }
