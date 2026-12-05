@@ -90,7 +90,10 @@ test('HTTP workspace selection cannot elevate a pending role and admin approval 
  const request=await call('/api/auth/roles/agent/request',{method:'POST',cookie,body:{}});
  assert.equal(request.status,202);
  assert.equal(request.body.status,'PENDING');
- const denied=await call('/api/auth/me',{cookie,workspace:'agent'});
+ const pending=await call('/api/auth/me',{cookie,workspace:'agent'});
+ assert.equal(pending.status,200);
+ assert.equal(pending.body.workspaceStatus,'PENDING');
+ const denied=await call('/api/agent/dashboard',{cookie,workspace:'agent'});
  assert.equal(denied.status,403);
  const adminId=randomUUID(),token='test-admin-session-token';
  app.db.prepare('INSERT INTO users(id,email,name,password,role,verified) VALUES(?,?,?,?,?,1)').run(adminId,'admin@example.test','Test Admin','unused','admin');
