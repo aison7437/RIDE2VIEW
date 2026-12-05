@@ -7,9 +7,9 @@ const {createApp}=require('../server/app');
 const {createHash,randomUUID}=require('node:crypto');
 
 
-function addAgentEvidence(db,id){
+function addAgentEvidence(db,id,reviewerId='admin'){
  const expires=new Date(Date.now()+30*86400000).toISOString(),at=new Date().toISOString();
- for(const kind of ['identity','agency'])db.prepare("INSERT INTO supply_checks(kind,target_id,status,revision,evidence,expires_at,updated_at) VALUES(?,?,'APPROVED',1,'[]',?,?) ON CONFLICT(kind,target_id) DO UPDATE SET status='APPROVED',revision=1,evidence='[]',expires_at=excluded.expires_at,updated_at=excluded.updated_at").run(kind,id,expires,at);
+ for(const kind of ['identity','agency'])db.prepare("INSERT INTO supply_checks(kind,target_id,status,revision,evidence,reviewer_id,expires_at,updated_at) VALUES(?,?,'APPROVED',1,'[]',?,?,?) ON CONFLICT(kind,target_id) DO UPDATE SET status='APPROVED',revision=1,evidence='[]',reviewer_id=excluded.reviewer_id,expires_at=excluded.expires_at,updated_at=excluded.updated_at").run(kind,id,reviewerId,expires,at);
 }
 function addDriverEvidence(db,id){
  const expires=new Date(Date.now()+30*86400000).toISOString(),at=new Date().toISOString();
@@ -19,7 +19,7 @@ function addDriverEvidence(db,id){
   const docId='doc-'+kind+'-'+id;ids.push(docId);
   db.prepare('INSERT INTO mobility_documents(id,owner_id,kind,name,mime,content,sha256,expires_at,created_at) VALUES(?,?,?,?,?,?,?,?,?)').run(docId,id,kind,kind,'application/pdf',Buffer.from('%PDF-test'), 'test-hash',expires,at);
  }
- db.prepare('INSERT INTO mobility_checks(subject_id,kind,status,revision,profile_revision,evidence,reason,reviewer_id,expires_at,updated_at) VALUES(?,'+'\'driver\''+',\'APPROVED\',1,1,?,NULL,NULL,?,?)').run(id,JSON.stringify(ids),expires,at);
+ db.prepare('INSERT INTO mobility_checks(subject_id,kind,status,revision,profile_revision,evidence,reason,reviewer_id,expires_at,updated_at) VALUES(?,'+'\'driver\''+',\'APPROVED\',1,1,?,NULL,'admin',?,?)').run(id,JSON.stringify(ids),expires,at);
 }
 
 function user(db,id,role,verified=1){
@@ -99,7 +99,7 @@ test('HTTP workspace selection cannot elevate a pending role and admin approval 
  const at=new Date().toISOString();
  app.db.prepare('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'),adminId,Date.now()+60000);
  const adminCookie='r2v_session='+token;
- addAgentEvidence(app.db,registration.body.id);
+ addAgentEvidence(app.db,registration.body.id,adminId);
  app.db.prepare('UPDATE users SET verified=1 WHERE id=?').run(registration.body.id);
  const review=await call('/api/admin/users/'+registration.body.id+'/roles/agent',{method:'POST',cookie:adminCookie,workspace:'admin',body:{decision:'APPROVED',reason:'Test evidence accepted'}});
  assert.equal(review.status,200);
