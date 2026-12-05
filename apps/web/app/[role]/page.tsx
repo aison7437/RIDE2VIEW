@@ -25,9 +25,7 @@ function itemDetail(item:RecordValue,role:Role):string {
   if(role==='admin')return safeText(item.role);
   return safeText(item.status)||safeText(item.payment_status)||'Status unavailable';
 }
-export default function RolePage() {
-  const params=useParams<{role:string}>();
-  const role=params.role as Role;
+export function RoleWorkspace({role}:{role:Role}) {
   const [account,setAccount]=useState<Account|null>(null);
   const [status,setStatus]=useState<'loading'|'signed-out'|'forbidden'|'ready'|'error'>('loading');
   const [records,setRecords]=useState<RecordValue[]>([]);
@@ -40,13 +38,14 @@ export default function RolePage() {
   const [preferences,setPreferences]=useState({city:'',budget:'',goal:'rent',bedrooms:'0'});
   const [profileMessage,setProfileMessage]=useState('');
   const [profileBusy,setProfileBusy]=useState(false);
+  const workspaceHeaders={'x-r2v-workspace':role};
   useEffect(()=>{
     if(!roles.includes(role))return;
     const controller=new AbortController();
     async function load(){
       setStatus('loading');setRecords([]);setViewings([]);setDataStatus('loading');
       try{
-        const response=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store',signal:controller.signal});
+        const response=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:workspaceHeaders});
         if(response.status===401){setStatus('signed-out');return;}
         if(!response.ok){setStatus('error');return;}
         const data:Account=await response.json();
@@ -55,21 +54,21 @@ export default function RolePage() {
         if(data.role!==role){setStatus('forbidden');return;}
         setStatus('ready');
         if(role==='customer'){
-          const profile=await fetch('/api/customer/profile',{credentials:'same-origin',cache:'no-store',signal:controller.signal});
+          const profile=await fetch('/api/customer/profile',{credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:workspaceHeaders});
           if(profile.ok){
             const data=await profile.json();const p=data.preferences||{};
             if(!controller.signal.aborted)setPreferences({city:typeof p.city==='string'?p.city:'',budget:Number.isSafeInteger(p.budget)?String(p.budget):'',goal:p.goal==='buy'?'buy':'rent',bedrooms:Number.isInteger(p.bedrooms)?String(p.bedrooms):'0'});
           }
         }
         const config=configs[role];
-        const result=await fetch(config.endpoint,{credentials:'same-origin',cache:'no-store',signal:controller.signal});
+        const result=await fetch(config.endpoint,{credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:workspaceHeaders});
         if(!result.ok){setDataStatus('error');return;}
         const body=await result.json();
         if(controller.signal.aborted)return;
         const collection=body?.[config.collection];
         setRecords(Array.isArray(collection)?collection:[]);
         if(role==='customer'||role==='agent'){
-          const requests=await fetch('/api/viewing-requests',{credentials:'same-origin',cache:'no-store',signal:controller.signal});
+          const requests=await fetch('/api/viewing-requests',{credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:workspaceHeaders});
           if(!requests.ok){setDataStatus('error');return;}
           const body=await requests.json();
           if(controller.signal.aborted)return;
@@ -87,7 +86,7 @@ export default function RolePage() {
     setPendingOffer(assignmentId);setOfferMessage('');
     try{
       const response=await fetch('/api/dispatch/'+encodeURIComponent(assignmentId)+'/'+action,{
-        method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'
+        method:'POST',credentials:'same-origin',headers:{...workspaceHeaders,'Content-Type':'application/json'},body:'{}'
       });
       const body=await response.json();
       if(!response.ok)throw new Error(typeof body.error==='string'?body.error:'Unable to update offer');
@@ -121,7 +120,7 @@ export default function RolePage() {
     setPendingViewing(id);setViewingMessage('');
     try{
       const response=await fetch('/api/viewing-requests/'+encodeURIComponent(id)+'/cancel',{
-        method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({reason:trimmed})
+        method:'POST',credentials:'same-origin',headers:{...workspaceHeaders,'Content-Type':'application/json'},body:JSON.stringify({reason:trimmed})
       });
       const body=await response.json();
       if(!response.ok)throw new Error(typeof body.error==='string'?body.error:'Cancellation failed');
@@ -138,7 +137,7 @@ export default function RolePage() {
     setProfileBusy(true);setProfileMessage('');
     try{
       const response=await fetch('/api/customer/profile',{method:'PUT',credentials:'same-origin',
-        headers:{'Content-Type':'application/json'},body:JSON.stringify({city:preferences.city.trim(),budget,goal:preferences.goal,bedrooms})});
+        headers:{...workspaceHeaders,'Content-Type':'application/json'},body:JSON.stringify({city:preferences.city.trim(),budget,goal:preferences.goal,bedrooms})});
       const body=await response.json();
       if(!response.ok)throw new Error(typeof body.error==='string'?body.error:'Unable to save preferences');
       setProfileMessage('Preferences saved. Property and viewing eligibility are checked by the server.');
@@ -189,3 +188,5 @@ export default function RolePage() {
     <footer>Server API permissions remain authoritative. This page does not grant privileges or expose payment controls.</footer>
   </main>;
 }
+
+export default function RolePage(){const params=useParams<{role:string}>();return <RoleWorkspace role={params.role as Role}/>;}
