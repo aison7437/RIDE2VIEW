@@ -2681,6 +2681,83 @@
           "method": "DELETE"
         }
       ]
+    },
+    {
+      "file": "server/app.js",
+      "marker": "path==='/api/auth/workspaces'",
+      "operations": [
+        {
+          "path": "/api/auth/workspaces",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "file": "server/app.js",
+      "marker": "path.match(/^\\\\/api\\\\/auth\\\\/roles\\\\/(agent|driver)\\\\/request$/)",
+      "operations": [
+        {
+          "path": "/api/auth/roles/{role}/request",
+          "method": "POST",
+          "parameters": [
+            {
+              "name": "role",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "agent",
+                  "driver"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "server/app.js",
+      "marker": "path==='/api/admin/roles/requests'",
+      "operations": [
+        {
+          "path": "/api/admin/roles/requests",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "file": "server/app.js",
+      "marker": "path.match(/^\\\\/api\\\\/admin\\\\/users\\\\/([^/]+)\\\\/roles\\\\/(agent|driver)$/)",
+      "operations": [
+        {
+          "path": "/api/admin/users/{id}/roles/{role}",
+          "method": "POST",
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            {
+              "name": "role",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "enum": [
+                  "agent",
+                  "driver"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
