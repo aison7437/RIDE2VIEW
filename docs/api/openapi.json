@@ -10225,7 +10225,7 @@
         "x-r2v-route-sources": [
           {
             "file": "server/app.js",
-            "marker": "path.match(/^\\\\/api\\\\/auth\\\\/roles\\\\/(agent|driver)\\\\/request$/)"
+            "marker": "path.match(/^\\/api\\/auth\\/roles\\/(agent|driver)\\/request$/)"
           }
         ],
         "responses": {
@@ -10350,7 +10350,7 @@
         "x-r2v-route-sources": [
           {
             "file": "server/app.js",
-            "marker": "path.match(/^\\\\/api\\\\/admin\\\\/users\\\\/([^/]+)\\\\/roles\\\\/(agent|driver)$/)"
+            "marker": "path.match(/^\\/api\\/admin\\/users\\/([^/]+)\\/roles\\/(agent|driver)$/)"
           }
         ],
         "responses": {
