@@ -124,12 +124,12 @@ function createApp(options={}) {
   function fail(status,message) {const e=new Error(message);e.status=status;throw e;}
   function requireRole(user,...roles) { if(!user) fail(401,'Sign in to continue'); if(!roles.includes(user.role)) fail(403,'This action is not permitted for this account'); }
   function setSession(res,token) {res.setHeader('Set-Cookie',`r2v_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400${secure?'; Secure':''}`);}
-  function getUser(req) {
+  function getUser(req,path) {
     const token=req.headers.cookie?.match(/(?:^|;\\s*)r2v_session=([^;]+)/)?.[1];
     if(!token)return null;
     const base=db.prepare("SELECT u.id,u.name,CASE WHEN u.email LIKE '%@phone.ride2view.invalid' THEN NULL ELSE u.email END AS email,u.role,u.verified,(SELECT address FROM auth_contacts c WHERE c.user_id=u.id AND c.kind='phone' AND c.verified_at IS NOT NULL LIMIT 1) AS phone FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>?").get(digest(token),Date.now()) || null;
     if(!base)return null;
-    return roleGrants.resolve(base,req.headers['x-r2v-workspace']);
+    return roleGrants.resolve(base,req.headers['x-r2v-workspace'],path);
   }
   const authProvider=options.authVerificationProvider || authVerificationProviders(environment,options.fetchFn||fetch);
   const authOnboarding=createAuthOnboarding({db,audit,otpSecret:options.otpSecret ?? environment.R2V_AUTH_OTP_SECRET,verificationProvider:authProvider,passwordHash,digest,setSession,now:options.authClock});
@@ -187,7 +187,7 @@ function createApp(options={}) {
           throw error;
         }
       }
-      const user=getUser(req);
+      const user=getUser(req,path);
       const body=method==='GET'?{}:await readBody(req);
       if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'JSON object required');
       if(path==='/api/auth/workspaces'&&method==='GET')return send(200,roleGrants.workspaces(user));
