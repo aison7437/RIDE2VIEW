@@ -10,6 +10,7 @@ async function approveCheck(call,kind,id,cookie,admin){
 async function approveAgent(call,agent,admin){
   await call('/agent/profile','PUT',{legalName:'Agent Test',phone:'+254700000000',agencyName:'Test Agency',registrationNumber:'TEST-001'},agent.cookie);
   for(const kind of ['identity','agency'])await approveCheck(call,kind,agent.id,agent.cookie,admin);
+  await call('/admin/users/'+agent.id+'/roles/agent','POST',{decision:'APPROVED',reason:'Agent identity and agency evidence verified'},admin);
 }
 async function publishProperty(call,id,cookie,admin){for(const kind of ['marketing','ownership','publication'])await approveCheck(call,kind,id,cookie,admin);}
 async function customerProfile(call,cookie){await call('/customer/profile','PUT',{city:'Nairobi',budget:50000,goal:'rent',bedrooms:2},cookie);}
