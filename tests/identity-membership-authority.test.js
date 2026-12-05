@@ -61,6 +61,8 @@ test('organization suspension immediately removes membership from authorization'
 test('review separation, expiry and organization-kind constraints fail closed',()=>{
   const {db,authority,future,setNow}=fixture();
   assert.throws(()=>authority.apply({userId:'u1',role:'DRIVER',organizationId:'agency'}),e=>e.code==='ORGANIZATION_KIND_MISMATCH');
+  assert.throws(()=>authority.apply({userId:'u1',role:'PHARMACIST',organizationId:'agency'}),e=>e.code==='UNSUPPORTED_OR_NOT_SELF_SERVICE_ROLE');
+  assert.throws(()=>authority.apply({userId:'u1',role:'CUSTOMER'}),e=>e.code==='UNSUPPORTED_OR_NOT_SELF_SERVICE_ROLE');
   const membership=authority.apply({userId:'u1',role:'DRIVER',organizationId:'fleet'});
   const evidence=authority.submitVerification({membershipId:membership.id,actor:{id:'u1',role:'customer'},kind:'IDENTITY',evidenceReference:'vault://identity'});
   assert.throws(()=>authority.reviewVerification({verificationId:evidence.id,actor:{id:'u1',role:'admin'},decision:'VERIFIED',expiresAt:future}),e=>e.code==='SELF_REVIEW_FORBIDDEN');
