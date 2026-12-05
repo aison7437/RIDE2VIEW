@@ -63,7 +63,6 @@ function createApp(options={}) {
     if (bootPassword.length<12) throw new Error('Administrator password must contain at least 12 characters');
     const adminId=randomUUID();
     db.prepare('INSERT INTO users VALUES(?,?,?,?,?,1)').run(adminId,bootEmail.toLowerCase(),'Administrator',passwordHash(bootPassword),'admin');
-    db.prepare("INSERT INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reviewed_by,reason,created_at,updated_at) VALUES(?,'admin','ACTIVE',datetime('now'),datetime('now'),?,'Environment-provisioned administrator',datetime('now'),datetime('now'))").run(adminId,adminId);
   }
   function transaction(fn) { db.exec('BEGIN IMMEDIATE'); try { const result=fn(); db.exec('COMMIT'); return result; } catch(e) {db.exec('ROLLBACK'); throw e;} }
   function audit(user,action,id,details={}) {db.prepare('INSERT INTO audit(actor_id,action,entity_id,details,created_at) VALUES(?,?,?,?,?)').run(user?.id || null,action,id,JSON.stringify(details),new Date().toISOString());}
@@ -223,11 +222,6 @@ function createApp(options={}) {
         if(!['customer','agent','driver'].includes(role))fail(400,'Invalid account role');
         if(db.prepare('SELECT id FROM users WHERE email=?').get(email))fail(409,'Email is already registered');
         const id=randomUUID(),at=new Date().toISOString();db.prepare('INSERT INTO users VALUES(?,?,?,?,?,?)').run(id,email,name,passwordHash(body.password),role,role==='customer'?1:0);
-        db.prepare("INSERT INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reason,created_at,updated_at) VALUES(?,'customer','ACTIVE',?,?,'Baseline customer workspace',?,?)").run(id,at,at,at,at);
-        if(role==='agent'||role==='driver'){
-          db.prepare("INSERT INTO user_role_grants(user_id,role,status,requested_at,reason,created_at,updated_at) VALUES(?,?,'PENDING',?,'Additional workspace requires independent approval',?,?)").run(id,role,at,at,at);
-          db.prepare("INSERT INTO user_role_grant_events(id,user_id,role,event,actor_id,reason,created_at) VALUES(?,?,?,'REQUESTED',?,'Requested during account registration',?)").run(randomUUID(),id,role,id,at);
-        }
         audit({id},'account.created',id,{role});return send(201,{id,role,requiresApproval:role!=='customer'});
       }
       if(path==='/api/auth/login' && method==='POST') {
