@@ -10262,7 +10262,18 @@
           {
             "cookieAuth": []
           }
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpaqueJsonObject"
+              }
+            }
+          },
+          "description": "Empty JSON object; the requested role is selected by the route and no client-supplied privilege data is accepted."
+        }
       }
     },
     "/api/admin/roles/requests": {
