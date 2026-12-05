@@ -1,6 +1,6 @@
 const {expiry,pdf}=require('./supply.cjs');
 const {createOnboardingAuthority,REQUIRED}=require('../../server/mobility/onboarding/authority');
-const profileData={legalName:'Synthetic Driver',phone:'+254700000000',plate:'TEST-001',make:'Test',model:'Fixture',licenceNumber:'SYNTHETIC-LICENCE',capacity:4,gender:'male'};
+const profileData={vehicleCategory:'car',legalName:'Synthetic Driver',phone:'+254700000000',plate:'TEST-001',make:'Test',model:'Fixture',licenceNumber:'SYNTHETIC-LICENCE',capacity:4,gender:'male'};
 async function approveDriver(call,driver,admin,gender='male'){
  await call('/driver/profile','PUT',{...profileData,plate:'TEST-'+driver.id.slice(0,8),gender,revision:0},driver.cookie);
  const ids=[];for(const kind of REQUIRED)ids.push((await call('/mobility/documents','POST',{kind,name:kind+'-fixture.pdf',mime:'application/pdf',data:pdf,expiresAt:expiry()},driver.cookie,201)).data.id);
