@@ -1,4 +1,4 @@
 import WorkspaceGate from '../components/WorkspaceGate';
-import WorkspaceDashboard from '../components/WorkspaceDashboard';
+import { RoleWorkspace } from '../[role]/page';
 import AdminRoleReview from '../components/AdminRoleReview';
-export default function AdminHome(){return <WorkspaceGate role="admin"><WorkspaceDashboard role="admin" title="Administration" subtitle="Review role grants and oversee platform operations." endpoints={['/api/admin/users','/api/admin/audit','/api/admin/payment-operations']} /><AdminRoleReview /></WorkspaceGate>;}
+export default function AdminHome(){return <WorkspaceGate role="admin"><RoleWorkspace role="admin" /><AdminRoleReview /></WorkspaceGate>;}
