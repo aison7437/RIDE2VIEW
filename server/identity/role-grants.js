@@ -53,7 +53,7 @@ function createRoleGrants({db,audit=()=>{}}){
     if(!prior)fail(404,'Role request not found');
     if(decision==='APPROVED'&&prior.status!=='PENDING'&&prior.status!=='SUSPENDED')fail(409,'Only pending or suspended grants can be approved');
     const status=decision==='APPROVED'?'ACTIVE':decision==='REJECTED'||decision==='REVOKED'?'REVOKED':'SUSPENDED';
-    const at=now(),event=decision==='REJECTED'?'REVOKED':decision;
+    const at=now(),event=decision;
     db.exec('BEGIN IMMEDIATE');
     try{
       db.prepare('UPDATE user_role_grants SET status=?,reviewed_at=?,reviewed_by=?,reason=?,expires_at=?,updated_at=? WHERE user_id=? AND role=?').run(status,at,actor.id,reason.trim(),status==='ACTIVE'?expiresAt:null,at,userId,role);
