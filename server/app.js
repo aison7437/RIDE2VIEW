@@ -288,7 +288,7 @@ function createApp(options={}) {
         requireRole(user,'admin','customer','driver');const b=bookingFor(actionMatch[1],user);const action=actionMatch[2];if(action!=='assign')journeys.guardBooking(b.id);
         if(action==='assign') {
           requireRole(user,'admin');
-          const driver=db.prepare("SELECT id,verified FROM users WHERE id=? AND role='driver'").get(body.driverId);
+          const driver=db.prepare("SELECT u.id,u.verified FROM users u JOIN user_role_grants g ON g.user_id=u.id WHERE u.id=? AND g.role='driver' AND g.status='ACTIVE' AND (g.expires_at IS NULL OR g.expires_at>?)").get(body.driverId,new Date().toISOString());
           if(!driver||driver.verified!==1)fail(400,'Choose an approved driver');
           const safety=safetyAuthority.evaluate({operation:'dispatch',subject:{id:driver.id,verified:true},signals:[],actor:user,correlationId:b.id});
           if(!['ALLOW','ALLOW_WITH_MONITORING'].includes(safety.decision))fail(409,'Dispatch blocked by safety policy');
