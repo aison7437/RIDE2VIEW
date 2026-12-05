@@ -4,6 +4,43 @@ const {randomUUID}=require('node:crypto');
 const {active:activeDriverReview}=require('../mobility/onboarding/eligibility');
 const ROLES=new Set(['customer','agent','driver','admin']);
 const REVIEWABLE=new Set(['agent','driver']);
+function initializeRoleGrants(db){
+  const at=now();
+  const insertGrant=db.prepare(`INSERT OR IGNORE INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reason,created_at,updated_at)
+    VALUES(?,?,?,?,?,?,?,?)`);
+  const insertEvent=db.prepare('INSERT INTO user_role_grant_events(id,user_id,role,event,actor_id,reason,created_at) VALUES(?,?,?,?,?,?,?)');
+  for(const user of db.prepare('SELECT id,role,verified FROM users').all()){
+    if(insertGrant.run(user.id,'customer','ACTIVE',at,at,'Baseline customer workspace',at,at).changes){
+      insertEvent.run(randomUUID(),user.id,'customer','APPROVED',null,'Baseline customer workspace',at);
+    }
+    if(['agent','driver','admin'].includes(user.role)){
+      const status=user.verified===1?'ACTIVE':'PENDING';
+      if(insertGrant.run(user.id,user.role,status,at,status==='ACTIVE'?at:null,'Backfilled from legacy account role',at,at).changes){
+        insertEvent.run(randomUUID(),user.id,user.role,status==='ACTIVE'?'APPROVED':'REQUESTED',null,'Backfilled from legacy account role',at);
+      }
+    }
+  }
+  db.exec(`CREATE TRIGGER IF NOT EXISTS user_role_grants_after_insert AFTER INSERT ON users BEGIN
+    INSERT OR IGNORE INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reason,created_at,updated_at)
+      VALUES(NEW.id,'customer','ACTIVE',datetime('now'),datetime('now'),'Baseline customer workspace',datetime('now'),datetime('now'));
+    INSERT OR IGNORE INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reason,created_at,updated_at)
+      SELECT NEW.id,NEW.role,CASE WHEN NEW.verified=1 THEN 'ACTIVE' ELSE 'PENDING' END,datetime('now'),
+        CASE WHEN NEW.verified=1 THEN datetime('now') ELSE NULL END,'Initial legacy role grant',datetime('now'),datetime('now')
+      WHERE NEW.role IN ('agent','driver','admin');
+    INSERT INTO user_role_grant_events(id,user_id,role,event,actor_id,reason,created_at)
+      VALUES(lower(hex(randomblob(16))),NEW.id,'customer','APPROVED',NULL,'Baseline customer workspace',datetime('now'));
+    INSERT INTO user_role_grant_events(id,user_id,role,event,actor_id,reason,created_at)
+      SELECT lower(hex(randomblob(16))),NEW.id,NEW.role,CASE WHEN NEW.verified=1 THEN 'APPROVED' ELSE 'REQUESTED' END,NULL,
+        'Initial legacy role grant',datetime('now') WHERE NEW.role IN ('agent','driver','admin');
+  END;
+  CREATE TRIGGER IF NOT EXISTS user_admin_role_grant_after_update AFTER UPDATE OF role ON users
+    WHEN NEW.role='admin' AND NEW.verified=1 BEGIN
+    INSERT OR IGNORE INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reason,created_at,updated_at)
+      VALUES(NEW.id,'admin','ACTIVE',datetime('now'),datetime('now'),'Administrator provisioned through trusted account update',datetime('now'),datetime('now'));
+    INSERT INTO user_role_grant_events(id,user_id,role,event,actor_id,reason,created_at)
+      VALUES(lower(hex(randomblob(16))),NEW.id,'admin','APPROVED',NULL,'Administrator provisioned through trusted account update',datetime('now'));
+  END;`);
+}
 const now=()=>new Date().toISOString();
 function fail(status,message){throw Object.assign(new Error(message),{status});}
 function createRoleGrants({db,audit=()=>{}}){
@@ -90,4 +127,4 @@ function createRoleGrants({db,audit=()=>{}}){
   }
   return {active,resolve,workspaces,request,review,queue};
 }
-module.exports={createRoleGrants,ROLES};
+module.exports={createRoleGrants,initializeRoleGrants,ROLES};
