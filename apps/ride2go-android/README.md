@@ -28,7 +28,7 @@ Email OTP and Kenyan phone OTP use the existing `/api/auth/*` challenge endpoint
 - Driver-role gate using `/api/auth/me`.
 - Driver onboarding/review status.
 - Online/offline availability through the existing authority.
-- Ride2Go offer list and accept/reject actions.
+- Ride2Go offer list and rejection; acceptance stays locked until server-backed gross fare, platform fee and driver-share disclosure is available.
 - Arrival, pickup-code start and trip completion.
 - External Google Maps directions handoff using the server-provided pickup/destination text.
 - Explicit loading, API configuration and error states.
