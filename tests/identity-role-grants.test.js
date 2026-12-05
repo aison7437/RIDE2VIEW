@@ -9,7 +9,7 @@ const {createHash,randomUUID}=require('node:crypto');
 
 function addAgentEvidence(db,id){
  const expires=new Date(Date.now()+30*86400000).toISOString(),at=new Date().toISOString();
- for(const kind of ['identity','agency'])db.prepare("INSERT INTO supply_checks(kind,target_id,status,revision,evidence,expires_at,updated_at) VALUES(?,?,'APPROVED',1,'[]',?,?)").run(kind,id,expires,at);
+ for(const kind of ['identity','agency'])db.prepare("INSERT INTO supply_checks(kind,target_id,status,revision,evidence,expires_at,updated_at) VALUES(?,?,'APPROVED',1,'[]',?,?) ON CONFLICT(kind,target_id) DO UPDATE SET status='APPROVED',revision=1,evidence='[]',expires_at=excluded.expires_at,updated_at=excluded.updated_at").run(kind,id,expires,at);
 }
 function addDriverEvidence(db,id){
  const expires=new Date(Date.now()+30*86400000).toISOString(),at=new Date().toISOString();
