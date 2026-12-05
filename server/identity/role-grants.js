@@ -33,8 +33,8 @@ function initializeRoleGrants(db){
       SELECT lower(hex(randomblob(16))),NEW.id,NEW.role,CASE WHEN NEW.verified=1 THEN 'APPROVED' ELSE 'REQUESTED' END,NULL,
         'Initial legacy role grant',datetime('now') WHERE NEW.role IN ('agent','driver','admin');
   END;
-  CREATE TRIGGER IF NOT EXISTS user_admin_role_grant_after_update AFTER UPDATE OF role ON users
-    WHEN NEW.role='admin' AND NEW.verified=1 BEGIN
+  CREATE TRIGGER IF NOT EXISTS user_admin_role_grant_after_update AFTER UPDATE OF role,verified ON users
+    WHEN NEW.role='admin' AND NEW.verified=1 AND (OLD.role<>'admin' OR OLD.verified<>1) BEGIN
     INSERT OR IGNORE INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reason,created_at,updated_at)
       VALUES(NEW.id,'admin','ACTIVE',datetime('now'),datetime('now'),'Administrator provisioned through trusted account update',datetime('now'),datetime('now'));
     INSERT INTO user_role_grant_events(id,user_id,role,event,actor_id,reason,created_at)
