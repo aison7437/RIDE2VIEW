@@ -127,3 +127,13 @@ test('role grant audit events are append-only and trusted admin promotion is rec
   assert.throws(()=>db.prepare("DELETE FROM user_role_grant_events WHERE id=?").run(event.id),/ROLE_GRANT_EVENT_IMMUTABLE/);
  }finally{db.close();}
 });
+
+test('an administrator cannot approve their own agent or driver grant',()=>{
+ const db=openStore(':memory:');
+ try{
+  user(db,'self-admin','admin',1);
+  const grants=createRoleGrants({db});
+  grants.request({id:'self-admin',role:'admin'},'agent');
+  assert.throws(()=>grants.review({id:'self-admin',role:'admin'},'self-admin','agent','APPROVED','self approval'),e=>e.status===403);
+ }finally{db.close();}
+});
