@@ -59,7 +59,8 @@ function createRoleGrants({db,audit=()=>{}}){
   }
   function resolve(user,requestedRole,path=''){
     if(!user)return null;
-    const fallback=active(user.id,user.role)?user.role:'customer';
+    const legacyRole=ROLES.has(user.role)?user.role:'customer';
+    const fallback=active(user.id,legacyRole)?legacyRole:(pendingOnboardingAllowed(legacyRole,path)?legacyRole:'customer');
     const role=requestedRole||fallback;
     if(!ROLES.has(role))fail(403,'This workspace is not approved for this account');
     const grant=db.prepare('SELECT status FROM user_role_grants WHERE user_id=? AND role=?').get(user.id,role);
