@@ -4,7 +4,6 @@ const {randomUUID}=require('node:crypto');
 
 const ROLE_ORG_KIND=Object.freeze({AGENT:'AGENCY',DRIVER:'FLEET',PHARMACIST:'PHARMACY',PHARMACY_STAFF:'PHARMACY',OPERATIONS:'PLATFORM',ADMIN:'PLATFORM'});
 const PROFESSIONAL_REQUIREMENTS=Object.freeze({AGENT:['IDENTITY','AGENCY_AUTHORITY'],DRIVER:['IDENTITY','DRIVER_LICENCE','VEHICLE'],PHARMACIST:['IDENTITY','PROFESSIONAL_REGISTRATION'],PHARMACY_STAFF:['IDENTITY','EMPLOYMENT_AUTHORITY'],OPERATIONS:['IDENTITY'],ADMIN:['IDENTITY']});
-const ACTIVE_MEMBERSHIP_STATES=new Set(['APPROVED']);
 const now=()=>new Date().toISOString();
 
 function createIdentityMembershipAuthority({db,clock=now,isPlatformReviewer=(actor)=>actor?.role==='admin'}){
@@ -47,7 +46,6 @@ function createIdentityMembershipAuthority({db,clock=now,isPlatformReviewer=(act
       const at=clock(),id=randomUUID();
       db.prepare("INSERT INTO identity_verification_records(id,membership_id,kind,status,evidence_reference,created_at,updated_at) VALUES(?,?,?,'PENDING',?,?,?)")
         .run(id,membershipId,kind.trim().toUpperCase(),evidenceReference.trim(),at,at);
-      event(membershipId,actor.id,'EVIDENCE_REVIEWED',m.status,m.status,evidenceReference.trim());
       return db.prepare('SELECT * FROM identity_verification_records WHERE id=?').get(id);
     });
   }
@@ -92,7 +90,7 @@ function createIdentityMembershipAuthority({db,clock=now,isPlatformReviewer=(act
       const at=clock(),status=decision==='REJECTED'?'REVOKED':decision;
       db.prepare('UPDATE identity_memberships SET status=?,approved_by=?,approved_at=?,expires_at=?,updated_at=?,version=version+1 WHERE id=?')
         .run(status,decision==='APPROVED'?actor.id:m.approved_by,decision==='APPROVED'?at:m.approved_at,decision==='APPROVED'?expiresAt:null,at,membershipId);
-      event(m.id,actor.id,decision,m.status,status);
+      event(m.id,actor.id,status,m.status,status);
       return db.prepare('SELECT * FROM identity_memberships WHERE id=?').get(membershipId);
     });
   }
