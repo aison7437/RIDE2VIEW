@@ -5,8 +5,8 @@ type MobilityReview={subject_id:string;kind:string;status:string;revision:number
 export default function AdminEvidenceReview(){
  const [supply,setSupply]=useState<SupplyReview[]>([]),[mobility,setMobility]=useState<MobilityReview[]>([]);
  const [expiry,setExpiry]=useState(''),[message,setMessage]=useState('Loading verification queues…'),[busy,setBusy]=useState<string|null>(null);
- const headers={'x-r2v-workspace':'admin'};
  const load=useCallback(async()=>{
+  const headers={'x-r2v-workspace':'admin'};
   const [s,m]=await Promise.all([
    fetch('/api/admin/supply-reviews',{credentials:'same-origin',cache:'no-store',headers}),
    fetch('/api/mobility/dashboard',{credentials:'same-origin',cache:'no-store',headers})
@@ -20,6 +20,7 @@ export default function AdminEvidenceReview(){
  },[]);
  useEffect(()=>{load().catch(e=>setMessage(e instanceof Error?e.message:'Unable to load verification queues'));},[load]);
  async function reviewSupply(item:SupplyReview,decision:'APPROVED'|'REJECTED'){
+  const headers={'x-r2v-workspace':'admin'};
   const key='supply:'+item.kind+':'+item.target_id;setBusy(key);setMessage('');
   try{
    if(decision==='APPROVED'&&!expiry)throw new Error('Set a review expiry date before approval.');
@@ -31,6 +32,7 @@ export default function AdminEvidenceReview(){
   finally{setBusy(null);}
  }
  async function reviewDriver(item:MobilityReview,decision:'APPROVED'|'REJECTED'){
+  const headers={'x-r2v-workspace':'admin'};
   const key='mobility:'+item.subject_id+':driver';setBusy(key);setMessage('');
   try{
    if(decision==='APPROVED'&&!expiry)throw new Error('Set a review expiry date before approval.');
