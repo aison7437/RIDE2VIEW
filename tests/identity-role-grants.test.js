@@ -93,6 +93,8 @@ test('HTTP workspace selection cannot elevate a pending role and admin approval 
  const pending=await call('/api/auth/me',{cookie,workspace:'agent'});
  assert.equal(pending.status,200);
  assert.equal(pending.body.workspaceStatus,'PENDING');
+ const profile=await call('/api/agent/profile',{method:'PUT',cookie,workspace:'agent',body:{legalName:'Test Agent',phone:'+254700000001',agencyName:'Test Agency',registrationNumber:'AG-001'}});
+ assert.equal(profile.status,200);
  const denied=await call('/api/agent/dashboard',{cookie,workspace:'agent'});
  assert.equal(denied.status,403);
  const adminId=randomUUID(),token='test-admin-session-token';
@@ -102,6 +104,7 @@ test('HTTP workspace selection cannot elevate a pending role and admin approval 
  app.db.prepare('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'),adminId,Date.now()+60000);
  const adminCookie='r2v_session='+token;
  addAgentEvidence(app.db,registration.body.id);
+ app.db.prepare('UPDATE users SET verified=1 WHERE id=?').run(registration.body.id);
  const review=await call('/api/admin/users/'+registration.body.id+'/roles/agent',{method:'POST',cookie:adminCookie,workspace:'admin',body:{decision:'APPROVED',reason:'Test evidence accepted'}});
  assert.equal(review.status,200);
  assert.equal(review.body.status,'ACTIVE');
