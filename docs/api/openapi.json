@@ -187,8 +187,8 @@
           }
         },
         "requestBody": {
-          "required": false,
-          "description": "JSON object; operation-specific constraints are enforced by the existing server authority.",
+          "required": true,
+          "description": "Driver profile update; vehicleCategory is mandatory and category-specific passenger capacity is enforced by the server authority.",
           "content": {
             "application/json": {
               "schema": {
