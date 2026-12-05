@@ -1,21 +1,17 @@
 {
   "expo": {
-    "name": "Ride2Go Driver",
-    "slug": "ride2go-driver",
+    "name": "Ride2View",
+    "slug": "ride2view",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "scheme": "ride2go",
-    "platforms": ["android"],
+    "scheme": "ride2view",
+    "platforms": [
+      "android"
+    ],
     "android": {
-      "package": "ke.ride2view.ride2go",
       "versionCode": 1,
       "permissions": []
-    },
-    "extra": {
-      "eas": {
-        "projectId": "SET_AFTER_CONFIRMING_THE_EXISTING_EXPO_PROJECT"
-      }
     }
   }
 }
