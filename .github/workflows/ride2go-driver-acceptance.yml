@@ -1,0 +1,54 @@
+name: Ride2Go Driver Acceptance
+
+on:
+  pull_request:
+    branches:
+      - feature/identity-v2-role-isolated-workspaces
+  push:
+    branches:
+      - feature/ride2go-android-driver-v1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ride2go-driver-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server-contract-and-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: JavaScript syntax checks
+        run: npm run check
+      - name: Server unit and integration tests
+        run: npm test
+      - name: OpenAPI and route inventory contract
+        run: npm run check:api
+
+  android-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/ride2go-android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/ride2go-android/package.json
+      - name: Install Expo SDK 57 dependencies
+        run: npm install --no-audit --no-fund
+      - name: Verify Expo package compatibility
+        run: npx expo install --check
+      - name: Bundle Android JavaScript
+        run: npx expo export --platform android
