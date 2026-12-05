@@ -39,7 +39,11 @@ function initializeRoleGrants(db){
       VALUES(NEW.id,'admin','ACTIVE',datetime('now'),datetime('now'),'Administrator provisioned through trusted account update',datetime('now'),datetime('now'));
     INSERT INTO user_role_grant_events(id,user_id,role,event,actor_id,reason,created_at)
       VALUES(lower(hex(randomblob(16))),NEW.id,'admin','APPROVED',NULL,'Administrator provisioned through trusted account update',datetime('now'));
-  END;`);
+  END;
+  CREATE TRIGGER IF NOT EXISTS user_role_grant_events_immutable_update BEFORE UPDATE ON user_role_grant_events
+    BEGIN SELECT RAISE(ABORT,'ROLE_GRANT_EVENT_IMMUTABLE'); END;
+  CREATE TRIGGER IF NOT EXISTS user_role_grant_events_immutable_delete BEFORE DELETE ON user_role_grant_events
+    BEGIN SELECT RAISE(ABORT,'ROLE_GRANT_EVENT_IMMUTABLE'); END;`);
 }
 const now=()=>new Date().toISOString();
 function fail(status,message){throw Object.assign(new Error(message),{status});}
