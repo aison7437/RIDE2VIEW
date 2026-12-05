@@ -222,7 +222,13 @@ function createApp(options={}) {
         if(typeof body.password!=='string'||body.password.length<12||body.password.length>256)fail(400,'Password must contain 12–256 characters');
         if(!['customer','agent','driver'].includes(role))fail(400,'Invalid account role');
         if(db.prepare('SELECT id FROM users WHERE email=?').get(email))fail(409,'Email is already registered');
-        const id=randomUUID();db.prepare('INSERT INTO users VALUES(?,?,?,?,?,?)').run(id,email,name,passwordHash(body.password),role,role==='customer'?1:0);audit({id},'account.created',id,{role});return send(201,{id,role,requiresApproval:role!=='customer'});
+        const id=randomUUID(),at=new Date().toISOString();db.prepare('INSERT INTO users VALUES(?,?,?,?,?,?)').run(id,email,name,passwordHash(body.password),role,role==='customer'?1:0);
+        db.prepare("INSERT INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reason,created_at,updated_at) VALUES(?,'customer','ACTIVE',?,?,'Baseline customer workspace',?,?)").run(id,at,at,at,at);
+        if(role==='agent'||role==='driver'){
+          db.prepare("INSERT INTO user_role_grants(user_id,role,status,requested_at,reason,created_at,updated_at) VALUES(?,?,'PENDING',?,'Additional workspace requires independent approval',?,?)").run(id,role,at,at,at);
+          db.prepare("INSERT INTO user_role_grant_events(id,user_id,role,event,actor_id,reason,created_at) VALUES(?,?,?,'REQUESTED',?,'Requested during account registration',?)").run(randomUUID(),id,role,id,at);
+        }
+        audit({id},'account.created',id,{role});return send(201,{id,role,requiresApproval:role!=='customer'});
       }
       if(path==='/api/auth/login' && method==='POST') {
         rateLimit(req);if(typeof body.password!=='string'||body.password.length>256)fail(400,'Invalid credentials');
