@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 type Role = 'customer' | 'driver' | 'agent' | 'admin';
 type Account = { name?: string; role?: string };
@@ -38,7 +38,7 @@ export function RoleWorkspace({role}:{role:Role}) {
   const [preferences,setPreferences]=useState({city:'',budget:'',goal:'rent',bedrooms:'0'});
   const [profileMessage,setProfileMessage]=useState('');
   const [profileBusy,setProfileBusy]=useState(false);
-  const workspaceHeaders={'x-r2v-workspace':role};
+  const workspaceHeaders=useMemo(()=>({'x-r2v-workspace':role}),[role]);
   useEffect(()=>{
     if(!roles.includes(role))return;
     const controller=new AbortController();
@@ -79,7 +79,7 @@ export function RoleWorkspace({role}:{role:Role}) {
     }
     load();
     return()=>controller.abort();
-  },[role]);
+  },[role,workspaceHeaders]);
   async function respondToOffer(assignmentId:string,action:'accept'|'reject'){
     if(role!=='driver'||pendingOffer)return;
     if(!window.confirm(action==='accept'?'Accept this trip offer?':'Reject this trip offer?'))return;
@@ -101,7 +101,7 @@ export function RoleWorkspace({role}:{role:Role}) {
     setPendingViewing(id);setViewingMessage('');
     try{
       const response=await fetch('/api/viewing-requests/'+encodeURIComponent(id)+'/accept',{
-        method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'
+        method:'POST',credentials:'same-origin',headers:{...workspaceHeaders,'Content-Type':'application/json'},body:'{}'
       });
       const body=await response.json();
       if(!response.ok)throw new Error(typeof body.error==='string'?body.error:'Viewing acceptance failed');
