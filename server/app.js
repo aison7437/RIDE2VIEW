@@ -43,6 +43,7 @@ const { createSafetyAuthority } = require('./safety');
 const { createReservationAuthority } = require('./scheduling/reservations');
 const { createCancellationCoordinator } = require('./recovery/cancellation-coordinator');
 const { createAuthOnboarding } = require('./auth/onboarding');
+const { createRoleGrants } = require('./identity/role-grants');
 const { fromEnvironment: authVerificationProviders } = require('./auth/providers');
 const TIERS = Object.freeze({general:650, women:750, students:450, vip:2000});
 const passwordHash = password => { const salt=randomBytes(16).toString('hex'); return salt+':'+scryptSync(password,salt,64).toString('hex'); };
@@ -60,11 +61,14 @@ function createApp(options={}) {
   let paymentAuthority,paymentIntentAuthority,providerBoundary,dispatchAuthority,safetyAuthority,reservationAuthority,sideEffectRuntime,paymentInitiationRuntime,providerCallbackRuntime;
   if (bootEmail && bootPassword && !db.prepare('SELECT id FROM users WHERE email=?').get(bootEmail.toLowerCase())) {
     if (bootPassword.length<12) throw new Error('Administrator password must contain at least 12 characters');
-    db.prepare('INSERT INTO users VALUES(?,?,?,?,?,1)').run(randomUUID(),bootEmail.toLowerCase(),'Administrator',passwordHash(bootPassword),'admin');
+    const adminId=randomUUID();
+    db.prepare('INSERT INTO users VALUES(?,?,?,?,?,1)').run(adminId,bootEmail.toLowerCase(),'Administrator',passwordHash(bootPassword),'admin');
+    db.prepare("INSERT INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reviewed_by,reason,created_at,updated_at) VALUES(?,'admin','ACTIVE',datetime('now'),datetime('now'),?,'Environment-provisioned administrator',datetime('now'),datetime('now'))").run(adminId,adminId);
   }
   function transaction(fn) { db.exec('BEGIN IMMEDIATE'); try { const result=fn(); db.exec('COMMIT'); return result; } catch(e) {db.exec('ROLLBACK'); throw e;} }
   function audit(user,action,id,details={}) {db.prepare('INSERT INTO audit(actor_id,action,entity_id,details,created_at) VALUES(?,?,?,?,?)').run(user?.id || null,action,id,JSON.stringify(details),new Date().toISOString());}
   function notify(id,message) {db.prepare('INSERT INTO notifications VALUES(?,?,?,?)').run(randomUUID(),id,message,new Date().toISOString());}
+  const roleGrants=createRoleGrants({db,audit});
   const sideEffects=createPaymentSideEffectOutbox({db,handlers:{
     BOOKING_PAYMENT_VERIFIED:payload=>notify(payload.customerId,'Payment verified. Viewing confirmed; driver assignment pending.'),
     COMMERCE_PAYMENT_VERIFIED:()=>{}
@@ -120,7 +124,13 @@ function createApp(options={}) {
   function fail(status,message) {const e=new Error(message);e.status=status;throw e;}
   function requireRole(user,...roles) { if(!user) fail(401,'Sign in to continue'); if(!roles.includes(user.role)) fail(403,'This action is not permitted for this account'); }
   function setSession(res,token) {res.setHeader('Set-Cookie',`r2v_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400${secure?'; Secure':''}`);}
-  function getUser(req) {const token=req.headers.cookie?.match(/(?:^|;\s*)r2v_session=([^;]+)/)?.[1];if(!token)return null;return db.prepare("SELECT u.id,u.name,CASE WHEN u.email LIKE '%@phone.ride2view.invalid' THEN NULL ELSE u.email END AS email,u.role,u.verified,(SELECT address FROM auth_contacts c WHERE c.user_id=u.id AND c.kind='phone' AND c.verified_at IS NOT NULL LIMIT 1) AS phone FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>?").get(digest(token),Date.now()) || null;}
+  function getUser(req) {
+    const token=req.headers.cookie?.match(/(?:^|;\\s*)r2v_session=([^;]+)/)?.[1];
+    if(!token)return null;
+    const base=db.prepare("SELECT u.id,u.name,CASE WHEN u.email LIKE '%@phone.ride2view.invalid' THEN NULL ELSE u.email END AS email,u.role,u.verified,(SELECT address FROM auth_contacts c WHERE c.user_id=u.id AND c.kind='phone' AND c.verified_at IS NOT NULL LIMIT 1) AS phone FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>?").get(digest(token),Date.now()) || null;
+    if(!base)return null;
+    return roleGrants.resolve(base,req.headers['x-r2v-workspace']);
+  }
   const authProvider=options.authVerificationProvider || authVerificationProviders(environment,options.fetchFn||fetch);
   const authOnboarding=createAuthOnboarding({db,audit,otpSecret:options.otpSecret ?? environment.R2V_AUTH_OTP_SECRET,verificationProvider:authProvider,passwordHash,digest,setSession,now:options.authClock});
   function bookingFor(id,user) {const b=db.prepare('SELECT b.*,l.payload AS listing FROM bookings b JOIN listings l ON l.id=b.listing_id WHERE b.id=?').get(id);if(!b)fail(404,'Booking not found');if(user.role!=='admin' && b.customer_id!==user.id && b.driver_id!==user.id)fail(403,'Booking belongs to another account');return b;}
@@ -180,6 +190,12 @@ function createApp(options={}) {
       const user=getUser(req);
       const body=method==='GET'?{}:await readBody(req);
       if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'JSON object required');
+      if(path==='/api/auth/workspaces'&&method==='GET')return send(200,roleGrants.workspaces(user));
+      const roleRequest=path.match(/^\\/api\\/auth\\/roles\\/(agent|driver)\\/request$/);
+      if(roleRequest&&method==='POST')return send(202,roleGrants.request(user,roleRequest[1]));
+      if(path==='/api/admin/roles/requests'&&method==='GET')return send(200,{requests:roleGrants.queue(user)});
+      const roleReview=path.match(/^\\/api\\/admin\\/users\\/([^/]+)\\/roles\\/(agent|driver)$/);
+      if(roleReview&&method==='POST')return send(200,roleGrants.review(user,roleReview[1],roleReview[2],body.decision,body.reason,body.expiresAt??null));
       if(await authOnboarding.routes({path,method,user,body,send,res}))return;
       if(path==='/api/maps/config'&&method==='GET'){const key=options.mapsBrowserKey ?? process.env.GOOGLE_MAPS_BROWSER_KEY ?? '';return send(200,{enabled:Boolean(key),browserKey:key||null,features:{maps2d:Boolean(key),maps3d:Boolean(key)}});}
       if(path==='/api/dashboard'&&method==='GET')return send(200,dashboard.get(user));
