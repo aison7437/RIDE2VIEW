@@ -16,8 +16,8 @@ function createRoleGrants({db,audit=()=>{}}){
   }
   function pendingOnboardingAllowed(role,path){
     if(path==='/api/auth/me')return true;
-    if(role==='agent')return path==='/api/agent/profile'||path==='/api/supply/documents'||/^\\/api\\/supply\\/documents\\/[^/]+$/.test(path)||/^\\/api\\/supply\\/checks\\/(identity|agency)\\/[^/]+\\/submit$/.test(path);
-    if(role==='driver')return path==='/api/driver/profile'||path==='/api/mobility/dashboard'||path==='/api/mobility/documents'||/^\\/api\\/mobility\\/documents\\/[^/]+$/.test(path)||path==='/api/mobility/checks/driver/submit';
+    if(role==='agent')return path==='/api/agent/profile'||path==='/api/supply/documents'||/^\/api\/supply\/documents\/[^/]+$/.test(path)||/^\/api\/supply\/checks\/(identity|agency)\/[^/]+\/submit$/.test(path);
+    if(role==='driver')return path==='/api/driver/profile'||path==='/api/mobility/dashboard'||path==='/api/mobility/documents'||/^\/api\/mobility\/documents\/[^/]+$/.test(path)||path==='/api/mobility/checks/driver/submit';
     return false;
   }
   function resolve(user,requestedRole,path=''){
