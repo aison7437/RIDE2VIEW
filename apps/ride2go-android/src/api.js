@@ -2,11 +2,11 @@
 
 const API_BASE = String(process.env.EXPO_PUBLIC_API_BASE_URL || '').replace(/\/+$/, '');
 
-export function apiConfigured() {
+function apiConfigured() {
   return /^https:\/\//i.test(API_BASE);
 }
 
-export async function api(path, { method = 'GET', body, signal } = {}) {
+async function api(path, { method = 'GET', body, signal } = {}) {
   if (!apiConfigured()) {
     throw new Error('Set EXPO_PUBLIC_API_BASE_URL to the verified HTTPS staging API origin.');
   }
@@ -27,3 +27,5 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
   }
   return payload;
 }
+
+module.exports = { api, apiConfigured };
