@@ -6,6 +6,7 @@ async function approveDriver(call,driver,admin,gender='male'){
  const ids=[];for(const kind of REQUIRED)ids.push((await call('/mobility/documents','POST',{kind,name:kind+'-fixture.pdf',mime:'application/pdf',data:pdf,expiresAt:expiry()},driver.cookie,201)).data.id);
  const pending=(await call('/mobility/checks/driver/submit','POST',{documentIds:ids,adultConfirmed:true},driver.cookie)).data;
  await call('/admin/mobility-reviews/'+driver.id+'/driver','POST',{revision:pending.revision,decision:'APPROVED',reason:'Synthetic adult driver and vehicle evidence reviewed',adultVerified:true,expiresAt:new Date(Date.now()+180*86400000).toISOString()},admin);
+ await call('/admin/users/'+driver.id+'/roles/driver','POST',{decision:'APPROVED',reason:'Driver profile and documentary evidence verified'},admin);
  await call('/driver/availability','PUT',{online:true},driver.cookie);
  return ids;
 }
