@@ -191,10 +191,10 @@ function createApp(options={}) {
       const body=method==='GET'?{}:await readBody(req);
       if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'JSON object required');
       if(path==='/api/auth/workspaces'&&method==='GET')return send(200,roleGrants.workspaces(user));
-      const roleRequest=path.match(/^\\/api\\/auth\\/roles\\/(agent|driver)\\/request$/);
+      const roleRequest=path.match(/^\/api\/auth\/roles\/(agent|driver)\/request$/);
       if(roleRequest&&method==='POST')return send(202,roleGrants.request(user,roleRequest[1]));
       if(path==='/api/admin/roles/requests'&&method==='GET')return send(200,{requests:roleGrants.queue(user)});
-      const roleReview=path.match(/^\\/api\\/admin\\/users\\/([^/]+)\\/roles\\/(agent|driver)$/);
+      const roleReview=path.match(/^\/api\/admin\/users\/([^/]+)\/roles\/(agent|driver)$/);
       if(roleReview&&method==='POST')return send(200,roleGrants.review(user,roleReview[1],roleReview[2],body.decision,body.reason,body.expiresAt??null));
       if(await authOnboarding.routes({path,method,user,body,send,res}))return;
       if(path==='/api/maps/config'&&method==='GET'){const key=options.mapsBrowserKey ?? process.env.GOOGLE_MAPS_BROWSER_KEY ?? '';return send(200,{enabled:Boolean(key),browserKey:key||null,features:{maps2d:Boolean(key),maps3d:Boolean(key)}});}
