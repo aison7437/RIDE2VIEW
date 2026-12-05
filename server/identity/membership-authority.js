@@ -2,8 +2,8 @@
 
 const {randomUUID}=require('node:crypto');
 
-const ROLE_ORG_KIND=Object.freeze({AGENT:'AGENCY',DRIVER:'FLEET',PHARMACIST:'PHARMACY',PHARMACY_STAFF:'PHARMACY',OPERATIONS:'PLATFORM',ADMIN:'PLATFORM'});
-const PROFESSIONAL_REQUIREMENTS=Object.freeze({AGENT:['IDENTITY','AGENCY_AUTHORITY'],DRIVER:['IDENTITY','DRIVER_LICENCE','VEHICLE'],PHARMACIST:['IDENTITY','PROFESSIONAL_REGISTRATION'],PHARMACY_STAFF:['IDENTITY','EMPLOYMENT_AUTHORITY'],OPERATIONS:['IDENTITY'],ADMIN:['IDENTITY']});
+const ROLE_ORG_KIND=Object.freeze({AGENT:'AGENCY',DRIVER:'FLEET',OPERATIONS:'PLATFORM',ADMIN:'PLATFORM'});
+const PROFESSIONAL_REQUIREMENTS=Object.freeze({AGENT:['IDENTITY','AGENCY_AUTHORITY'],DRIVER:['IDENTITY','DRIVER_LICENCE','VEHICLE'],OPERATIONS:['IDENTITY'],ADMIN:['IDENTITY']});
 const now=()=>new Date().toISOString();
 
 function createIdentityMembershipAuthority({db,clock=now,isPlatformReviewer=(actor)=>actor?.role==='admin'}){
@@ -20,7 +20,7 @@ function createIdentityMembershipAuthority({db,clock=now,isPlatformReviewer=(act
   function apply({userId,role,organizationId=null}){
     role=String(role||'').toUpperCase();
     if(!userExists(userId))fail(404,'USER_NOT_FOUND');
-    if(!PROFESSIONAL_REQUIREMENTS[role]&&!['CUSTOMER'].includes(role))fail(400,'UNSUPPORTED_MEMBERSHIP_ROLE');
+    if(!PROFESSIONAL_REQUIREMENTS[role])fail(400,'UNSUPPORTED_OR_NOT_SELF_SERVICE_ROLE');
     const expectedKind=requiredOrganization(role);
     if(expectedKind&&!organizationId)fail(400,'ORGANIZATION_REQUIRED');
     if(!expectedKind&&organizationId)fail(400,'ORGANIZATION_NOT_ALLOWED');
