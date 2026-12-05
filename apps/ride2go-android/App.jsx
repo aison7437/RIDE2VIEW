@@ -230,9 +230,9 @@ export default function App() {
           <Text style={styles.muted}>TO</Text>
           <Text style={styles.route}>{trip.plan?.destination || 'Destination pending'}</Text>
           <Text style={styles.body}>{trip.plan?.passengers || 1} passenger(s) · {label(trip.plan?.tier)}</Text>
-          <Text style={styles.hint}>Fare and driver-share disclosure must be confirmed in the dispatch contract before accepting commercial pilot offers.</Text>
+          <Text style={styles.hint}>Acceptance remains locked until the server returns the immutable gross fare, platform fee and driver share for this offer. No undisclosed commercial offer can be accepted.</Text>
           <View style={styles.actionRow}>
-            <View style={styles.flex}><Button title="ACCEPT" onPress={() => respond(trip.assignment.id, 'ACCEPTED')} disabled={busy || !approved} /></View>
+            <View style={styles.flex}><Button title="ACCEPT" onPress={() => respond(trip.assignment.id, 'ACCEPTED')} disabled={busy || !approved || !Number.isSafeInteger(trip.driverOffer?.grossFareKES) || !Number.isSafeInteger(trip.driverOffer?.platformFeeKES) || !Number.isSafeInteger(trip.driverOffer?.driverShareKES)} /></View>
             <View style={styles.flex}><Button title="DECLINE" secondary onPress={() => respond(trip.assignment.id, 'REJECTED')} disabled={busy} /></View>
           </View>
         </Card>)}
