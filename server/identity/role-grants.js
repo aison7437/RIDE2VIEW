@@ -15,7 +15,7 @@ function createRoleGrants({db,audit=()=>{}}){
   }
   function resolve(user,requestedRole){
     if(!user)return null;
-    const fallback=user.role;
+    const fallback=active(user.id,user.role)?user.role:'customer';
     const role=requestedRole||fallback;
     if(!ROLES.has(role)||!active(user.id,role))fail(403,'This workspace is not approved for this account');
     return {...user,role,roles:rows(user.id).filter(x=>x.status==='ACTIVE').map(x=>x.role)};
