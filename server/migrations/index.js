@@ -119,14 +119,19 @@ const migrations=[
  CREATE INDEX user_role_grants_status ON user_role_grants(user_id,status,role);
  CREATE INDEX user_role_grant_events_user ON user_role_grant_events(user_id,created_at);
  INSERT INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reason,created_at,updated_at)
- SELECT id,role,CASE WHEN role='customer' OR (role='admin' AND verified=1) OR (role IN ('agent','driver') AND verified=1) THEN 'ACTIVE' ELSE 'PENDING' END,
- datetime('now'),CASE WHEN verified=1 OR role='customer' THEN datetime('now') ELSE NULL END,
- 'Backfilled from legacy account role; subsequent grants require explicit review',datetime('now'),datetime('now')
- FROM users WHERE role IN ('customer','agent','driver','admin');
+ SELECT id,'customer','ACTIVE',datetime('now'),datetime('now'),'Baseline customer workspace',datetime('now'),datetime('now')
+ FROM users;
+ INSERT INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reason,created_at,updated_at)
+ SELECT id,role,CASE WHEN verified=1 THEN 'ACTIVE' ELSE 'PENDING' END,
+ datetime('now'),CASE WHEN verified=1 THEN datetime('now') ELSE NULL END,
+ 'Backfilled from legacy account role; additional privileges retain existing verification gates',datetime('now'),datetime('now')
+ FROM users WHERE role IN ('agent','driver','admin');
  INSERT INTO user_role_grant_events(id,user_id,role,event,actor_id,reason,created_at)
- SELECT lower(hex(randomblob(16))),id,role,CASE WHEN role='customer' OR verified=1 THEN 'APPROVED' ELSE 'REQUESTED' END,NULL,
- 'Legacy role backfill; no new privilege was created',datetime('now')
- FROM users WHERE role IN ('customer','agent','driver','admin');`)},
+ SELECT lower(hex(randomblob(16))),id,'customer','APPROVED',NULL,'Baseline customer workspace',datetime('now') FROM users;
+ INSERT INTO user_role_grant_events(id,user_id,role,event,actor_id,reason,created_at)
+ SELECT lower(hex(randomblob(16))),id,role,CASE WHEN verified=1 THEN 'APPROVED' ELSE 'REQUESTED' END,NULL,
+ 'Legacy role backfill; additional privileges retain existing verification gates',datetime('now')
+ FROM users WHERE role IN ('agent','driver','admin');`)},
 ];
 function checksum(m){return createHash('sha256').update(`${m.version}:${m.name}:${m.definition}`).digest('hex');}
 function ensureMetadata(db){db.exec("CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY,name TEXT NOT NULL,applied_at TEXT NOT NULL,checksum TEXT)");}
