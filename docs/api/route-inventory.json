@@ -2694,7 +2694,7 @@
     },
     {
       "file": "server/app.js",
-      "marker": "path.match(/^\\\\/api\\\\/auth\\\\/roles\\\\/(agent|driver)\\\\/request$/)",
+      "marker": "path.match(/^\\/api\\/auth\\/roles\\/(agent|driver)\\/request$/)",
       "operations": [
         {
           "path": "/api/auth/roles/{role}/request",
@@ -2728,7 +2728,7 @@
     },
     {
       "file": "server/app.js",
-      "marker": "path.match(/^\\\\/api\\\\/admin\\\\/users\\\\/([^/]+)\\\\/roles\\\\/(agent|driver)$/)",
+      "marker": "path.match(/^\\/api\\/admin\\/users\\/([^/]+)\\/roles\\/(agent|driver)$/)",
       "operations": [
         {
           "path": "/api/admin/users/{id}/roles/{role}",
