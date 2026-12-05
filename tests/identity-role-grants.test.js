@@ -25,6 +25,9 @@ function addDriverEvidence(db,id){
 function user(db,id,role,verified=1){
  db.prepare('INSERT INTO users(id,email,name,password,role,verified) VALUES(?,?,?,?,?,?)')
    .run(id,id+'@example.test',id,'not-a-real-password-hash',role,verified);
+ const at=new Date().toISOString();
+ db.prepare("INSERT INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reason,created_at,updated_at) VALUES(?,'customer','ACTIVE',?,?,'Baseline customer workspace',?,?)").run(id,at,at,at,at);
+ if(role!=='customer')db.prepare("INSERT INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reason,created_at,updated_at) VALUES(?,?,?, ?,?,?,?,?)").run(id,role,verified?'ACTIVE':'PENDING',at,verified?at:null,'Test fixture legacy role',at,at);
 }
 test('schema v29 backfills legacy roles without granting unverified agent or driver access',()=>{
  const db=openStore(':memory:');
@@ -41,7 +44,6 @@ test('one identity can hold independently approved agent and driver grants',()=>
  const db=openStore(':memory:');
  try{
   user(db,'multi','customer',1);user(db,'admin','admin',1);
-  db.prepare("INSERT INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reviewed_by,reason,created_at,updated_at) VALUES('admin','admin','ACTIVE',datetime('now'),datetime('now'),'admin','test admin',datetime('now'),datetime('now'))").run();
   addAgentEvidence(db,'multi');addDriverEvidence(db,'multi');
   const grants=createRoleGrants({db});
   const account={id:'multi',role:'customer'};
