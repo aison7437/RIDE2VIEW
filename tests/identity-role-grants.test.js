@@ -3,6 +3,8 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {openStore}=require('../server/store');
 const {createRoleGrants}=require('../server/identity/role-grants');
+const {createApp}=require('../server/app');
+const {createHash,randomUUID}=require('node:crypto');
 
 function user(db,id,role,verified=1){
  db.prepare('INSERT INTO users(id,email,name,password,role,verified) VALUES(?,?,?,?,?,?)')
@@ -48,4 +50,44 @@ test('a user cannot review grants by claiming an admin role in request data',()=
   assert.throws(()=>grants.review({id:'user',role:'admin'},'user','agent','APPROVED','self approval'),e=>e.status===403);
   assert.throws(()=>grants.queue({id:'user',role:'admin'}),e=>e.status===403);
  }finally{db.close();}
+});
+
+test('HTTP workspace selection cannot elevate a pending role and admin approval is required',async t=>{
+ const app=createApp({dbPath:':memory:',startOperationsRuntime:false,startSideEffectRuntime:false,startProviderCallbackRuntime:false,startPaymentInitiationRuntime:false});
+ await new Promise(resolve=>app.server.listen(0,'127.0.0.1',resolve));
+ t.after(async()=>app.close());
+ const origin='http://127.0.0.1:'+app.server.address().port;
+ async function call(path,{method='GET',cookie='',workspace,body}={}){
+  const headers={};if(cookie)headers.cookie=cookie;if(workspace)headers['x-r2v-workspace']=workspace;
+  if(body!==undefined)headers['content-type']='application/json';
+  const response=await fetch(origin+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
+  return {status:response.status,body:await response.json(),cookie:response.headers.get('set-cookie')};
+ }
+ const registration=await call('/api/auth/register',{method:'POST',body:{email:'multi@example.test',name:'Multi Role',password:'a-strong-test-password',role:'customer'}});
+ assert.equal(registration.status,201);
+ const login=await call('/api/auth/login',{method:'POST',body:{email:'multi@example.test',password:'a-strong-test-password'}});
+ assert.equal(login.status,200);
+ const cookie=login.cookie.split(';')[0];
+ const request=await call('/api/auth/roles/agent/request',{method:'POST',cookie,body:{}});
+ assert.equal(request.status,202);
+ assert.equal(request.body.status,'PENDING');
+ const denied=await call('/api/auth/me',{cookie,workspace:'agent'});
+ assert.equal(denied.status,403);
+ const adminId=randomUUID(),token='test-admin-session-token';
+ app.db.prepare('INSERT INTO users(id,email,name,password,role,verified) VALUES(?,?,?,?,?,1)').run(adminId,'admin@example.test','Test Admin','unused','admin');
+ const at=new Date().toISOString();
+ app.db.prepare("INSERT INTO user_role_grants(user_id,role,status,requested_at,reviewed_at,reviewed_by,reason,created_at,updated_at) VALUES(?,'admin','ACTIVE',?,?,?,'test administrator',?,?)").run(adminId,at,at,adminId,at,at);
+ app.db.prepare('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'),adminId,Date.now()+60000);
+ const adminCookie='r2v_session='+token;
+ const review=await call('/api/admin/users/'+registration.body.id+'/roles/agent',{method:'POST',cookie:adminCookie,workspace:'admin',body:{decision:'APPROVED',reason:'Test evidence accepted'}});
+ assert.equal(review.status,200);
+ assert.equal(review.body.status,'ACTIVE');
+ const active=await call('/api/auth/me',{cookie,workspace:'agent'});
+ assert.equal(active.status,200);
+ assert.equal(active.body.role,'agent');
+ const stillCustomer=await call('/api/auth/me',{cookie,workspace:'customer'});
+ assert.equal(stillCustomer.status,200);
+ assert.equal(stillCustomer.body.role,'customer');
+ const noAdmin=await call('/api/admin/roles/requests',{cookie,workspace:'admin'});
+ assert.equal(noAdmin.status,403);
 });
