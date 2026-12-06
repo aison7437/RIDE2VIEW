@@ -50,7 +50,7 @@ function createIdentityMembershipAuthority({db,clock=now,isPlatformReviewer=()=>
     });
   }
   function reviewVerification({verificationId,actor,decision,expiresAt=null}){
-    if(!isPlatformReviewer(actor))fail(403,'PLATFORM_REVIEWER_REQUIRED');
+    if(!actor?.id||!isPlatformReviewer(actor))fail(403,'PLATFORM_REVIEWER_REQUIRED');
     decision=String(decision||'').toUpperCase();
     if(!['VERIFIED','REJECTED','REVOKED'].includes(decision))fail(400,'INVALID_VERIFICATION_DECISION');
     if(decision==='VERIFIED'&&(!expiresAt||!Number.isFinite(Date.parse(expiresAt))||Date.parse(expiresAt)<=Date.parse(clock())))fail(400,'FUTURE_EXPIRY_REQUIRED');
@@ -58,7 +58,9 @@ function createIdentityMembershipAuthority({db,clock=now,isPlatformReviewer=()=>
       const v=db.prepare('SELECT * FROM identity_verification_records WHERE id=?').get(verificationId);
       if(!v)fail(404,'VERIFICATION_NOT_FOUND');
       const m=db.prepare('SELECT * FROM identity_memberships WHERE id=?').get(v.membership_id);
+      if(!m)fail(404,'MEMBERSHIP_NOT_FOUND');
       if(m.user_id===actor.id)fail(403,'SELF_REVIEW_FORBIDDEN');
+      if(!['PENDING','APPROVED'].includes(m.status))fail(409,'MEMBERSHIP_NOT_REVIEWABLE');
       if(v.status!=='PENDING')fail(409,'VERIFICATION_ALREADY_REVIEWED');
       const at=clock();
       db.prepare('UPDATE identity_verification_records SET status=?,reviewed_by=?,reviewed_at=?,expires_at=?,updated_at=? WHERE id=? AND status=\'PENDING\'')
@@ -68,7 +70,7 @@ function createIdentityMembershipAuthority({db,clock=now,isPlatformReviewer=()=>
     });
   }
   function reviewMembership({membershipId,actor,decision,expiresAt=null}){
-    if(!isPlatformReviewer(actor))fail(403,'PLATFORM_REVIEWER_REQUIRED');
+    if(!actor?.id||!isPlatformReviewer(actor))fail(403,'PLATFORM_REVIEWER_REQUIRED');
     decision=String(decision||'').toUpperCase();
     if(!['APPROVED','REJECTED','SUSPENDED','REVOKED'].includes(decision))fail(400,'INVALID_MEMBERSHIP_DECISION');
     if(decision==='APPROVED'&&(!expiresAt||!Number.isFinite(Date.parse(expiresAt))||Date.parse(expiresAt)<=Date.parse(clock())))fail(400,'FUTURE_EXPIRY_REQUIRED');
