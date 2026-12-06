@@ -16,11 +16,11 @@ export default function Home() {
   const [requestKey, setRequestKey] = useState('');
   const [requestBusy, setRequestBusy] = useState(false);
   const [requestMessage, setRequestMessage] = useState('');
-  useEffect(() => { fetch('/api/auth/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(setAccount).catch(() => {}); }, []);
+  useEffect(() => { fetch('/api/auth/me', { credentials: 'same-origin', headers: { 'x-r2v-workspace': 'customer' } }).then(r => r.ok ? r.json() : null).then(setAccount).catch(() => {}); }, []);
   async function search(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setLoading(true); setSelectedProperty(null); setSlots([]); setSlotId(''); setRequestMessage('');
     try {
-      const response = await fetch('/api/search', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: query }) });
+      const response = await fetch('/api/search', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'x-r2v-workspace': 'customer' }, body: JSON.stringify({ message: query }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Search unavailable');
       setResults(data.recommendations || []); setMessage(data.summary || 'Search completed.');
@@ -30,7 +30,7 @@ export default function Home() {
   async function chooseProperty(id:string){
     setSelectedProperty(id);setSlots([]);setSlotId('');setRequestKey(crypto.randomUUID());setRequestMessage('Loading available viewing slots…');
     try{
-      const response=await fetch('/api/properties/'+encodeURIComponent(id)+'/slots',{credentials:'same-origin',cache:'no-store'});
+      const response=await fetch('/api/properties/'+encodeURIComponent(id)+'/slots',{credentials:'same-origin',cache:'no-store',headers:{'x-r2v-workspace':'customer'}});
       const body=await response.json();
       if(!response.ok)throw new Error(typeof body.error==='string'?body.error:'Unable to load slots');
       setSlots(Array.isArray(body.slots)?body.slots:[]);
@@ -43,7 +43,7 @@ export default function Home() {
     setRequestBusy(true);setRequestMessage('');
     try{
       const response=await fetch('/api/viewing-requests',{method:'POST',credentials:'same-origin',
-        headers:{'Content-Type':'application/json'},
+        headers:{'Content-Type':'application/json','x-r2v-workspace':'customer'},
         body:JSON.stringify({listingId:selectedProperty,slotId,tier,idempotencyKey:requestKey})});
       const body=await response.json();
       if(!response.ok)throw new Error(typeof body.error==='string'?body.error:'Unable to request viewing');

@@ -15,7 +15,7 @@ function createSupplyAuthority({db,audit=()=>{},notify=()=>{},tiers}){
   function listing(id,actor){const row=db.prepare('SELECT * FROM listings WHERE id=?').get(id);if(!row)fail(404,'Property not found');if(actor){role(actor,'agent','admin');if(actor.role!=='admin'&&row.owner_id!==actor.id)fail(403,'Property belongs to another agent');}return row;}
   function check(kind,id){return db.prepare('SELECT * FROM supply_checks WHERE kind=? AND target_id=?').get(kind,id);}
   function active(kind,id){const c=check(kind,id);return Boolean(c?.status==='APPROVED'&&c.expires_at&&c.expires_at>now());}
-  function agentEligible(id){const u=db.prepare('SELECT role FROM users WHERE id=?').get(id);return u?.role==='admin'||(active('identity',id)&&active('agency',id));}
+  function agentEligible(id){const admin=db.prepare("SELECT 1 FROM user_role_grants WHERE user_id=? AND role='admin' AND status='ACTIVE' AND (expires_at IS NULL OR expires_at>?)").get(id,now());return Boolean(admin)||(db.prepare("SELECT 1 FROM user_role_grants WHERE user_id=? AND role='agent' AND status='ACTIVE' AND (expires_at IS NULL OR expires_at>?)").get(id,now())&&active('identity',id)&&active('agency',id));}
   function visible(row){return Boolean(row.approved&&row.available&&agentEligible(row.owner_id)&&['marketing','ownership','publication'].every(k=>active(k,row.id)));}
   function invalidate(kind,id){db.prepare(`INSERT INTO supply_checks(kind,target_id,status,revision,evidence,updated_at) VALUES(?,?,'DRAFT',1,'[]',?)
     ON CONFLICT(kind,target_id) DO UPDATE SET status='DRAFT',revision=revision+1,evidence='[]',reason=NULL,reviewer_id=NULL,expires_at=NULL,updated_at=excluded.updated_at`).run(kind,id,now());}

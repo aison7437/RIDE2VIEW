@@ -17,9 +17,10 @@ function assertCustomer(db,id,tier,passengers=1,atTime){
  }
 }
 function assertDriver(db,id,tier='general',passengers=1,{requireOnline=true,atTime}={}){
- const user=db.prepare("SELECT verified FROM users WHERE id=? AND role='driver'").get(id);
+ const user=db.prepare('SELECT verified FROM users WHERE id=?').get(id);
+ const grant=db.prepare("SELECT 1 FROM user_role_grants WHERE user_id=? AND role='driver' AND status='ACTIVE' AND (expires_at IS NULL OR expires_at>?)").get(id,atTime||new Date().toISOString());
  const row=db.prepare('SELECT * FROM driver_profiles WHERE user_id=?').get(id);
- if(!user?.verified||!row||!active(db,id,'driver',atTime)||requireOnline&&!row.online)error('Driver must have current reviewed documents and be online');
+ if(!user?.verified||!grant||!row||!active(db,id,'driver',atTime)||requireOnline&&!row.online)error('Driver must have an active approved role grant, current reviewed documents and be online');
  const profile=JSON.parse(row.payload);
  if(profile.capacity<passengers)error('Vehicle capacity is insufficient');
  if(tier==='women'&&(profile.gender!=='female'||!active(db,id,'women_driver',atTime)))error('Verified female driver required for Women-Only');
