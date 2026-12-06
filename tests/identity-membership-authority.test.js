@@ -13,7 +13,7 @@ function fixture(){
   const at='2026-01-01T00:00:00.000Z';
   db.prepare("INSERT INTO identity_organizations(id,kind,legal_name,status,created_at,updated_at) VALUES('agency','AGENCY','Example Agency','ACTIVE',?,?),('fleet','FLEET','Example Fleet','ACTIVE',?,?)").run(at,at,at,at);
   let now='2026-01-02T00:00:00.000Z';
-  const authority=createIdentityMembershipAuthority({db,clock:()=>now});
+  const authority=createIdentityMembershipAuthority({db,clock:()=>now,isPlatformReviewer:actor=>actor?.role==='admin'&&['reviewer','other-reviewer'].includes(actor.id)});
   const future='2027-01-01T00:00:00.000Z';
   return {db,authority,future,setNow:value=>{now=value;}};
 }
@@ -69,5 +69,30 @@ test('review separation, expiry and organization-kind constraints fail closed',(
   assert.throws(()=>authority.reviewMembership({membershipId:membership.id,actor:{id:'u1',role:'admin'},decision:'APPROVED',expiresAt:future}),e=>e.code==='SELF_REVIEW_FORBIDDEN');
   setNow('2027-01-02T00:00:00.000Z');
   assert.equal(authority.workspaces('u1').workspaces.length,0);
+  db.close();
+});
+
+
+test('privileged roles cannot be self-applied and reviewer authorization fails closed by default',()=>{
+  const {db}=fixture();
+  const defaultAuthority=createIdentityMembershipAuthority({db});
+  assert.throws(()=>defaultAuthority.apply({userId:'u1',role:'ADMIN'}),e=>e.code==='UNSUPPORTED_OR_NOT_SELF_SERVICE_ROLE');
+  assert.throws(()=>defaultAuthority.apply({userId:'u1',role:'OPERATIONS'}),e=>e.code==='UNSUPPORTED_OR_NOT_SELF_SERVICE_ROLE');
+  assert.throws(()=>defaultAuthority.reviewMembership({membershipId:'missing',actor:{id:'reviewer',role:'admin'},decision:'REVOKED'}),e=>e.code==='PLATFORM_REVIEWER_REQUIRED');
+  db.close();
+});
+
+test('evidence review is blocked after membership suspension or revocation',()=>{
+  const {db,authority,future}=fixture();
+  const reviewer={id:'reviewer',role:'admin'};
+  const suspended=authority.apply({userId:'u1',role:'DRIVER',organizationId:'fleet'});
+  const pendingEvidence=authority.submitVerification({membershipId:suspended.id,actor:{id:'u1'},kind:'IDENTITY',evidenceReference:'vault://suspended'});
+  authority.reviewMembership({membershipId:suspended.id,actor:reviewer,decision:'SUSPENDED'});
+  assert.throws(()=>authority.reviewVerification({verificationId:pendingEvidence.id,actor:reviewer,decision:'VERIFIED',expiresAt:future}),e=>e.code==='MEMBERSHIP_NOT_REVIEWABLE');
+
+  const revoked=authority.apply({userId:'u1',role:'AGENT',organizationId:'agency'});
+  const revokedEvidence=authority.submitVerification({membershipId:revoked.id,actor:{id:'u1'},kind:'IDENTITY',evidenceReference:'vault://revoked'});
+  authority.reviewMembership({membershipId:revoked.id,actor:reviewer,decision:'REVOKED'});
+  assert.throws(()=>authority.reviewVerification({verificationId:revokedEvidence.id,actor:reviewer,decision:'VERIFIED',expiresAt:future}),e=>e.code==='MEMBERSHIP_NOT_REVIEWABLE');
   db.close();
 });
