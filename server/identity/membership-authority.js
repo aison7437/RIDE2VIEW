@@ -3,10 +3,10 @@
 const {randomUUID}=require('node:crypto');
 
 const ROLE_ORG_KIND=Object.freeze({AGENT:'AGENCY',DRIVER:'FLEET',OPERATIONS:'PLATFORM',ADMIN:'PLATFORM'});
-const PROFESSIONAL_REQUIREMENTS=Object.freeze({AGENT:['IDENTITY','AGENCY_AUTHORITY'],DRIVER:['IDENTITY','DRIVER_LICENCE','VEHICLE'],OPERATIONS:['IDENTITY'],ADMIN:['IDENTITY']});
+const PROFESSIONAL_REQUIREMENTS=Object.freeze({AGENT:['IDENTITY','AGENCY_AUTHORITY'],DRIVER:['IDENTITY','DRIVER_LICENCE','VEHICLE']});
 const now=()=>new Date().toISOString();
 
-function createIdentityMembershipAuthority({db,clock=now,isPlatformReviewer=(actor)=>actor?.role==='admin'}){
+function createIdentityMembershipAuthority({db,clock=now,isPlatformReviewer=()=>false}){
   if(!db)throw new TypeError('db is required');
   function fail(status,code){throw Object.assign(new Error(code),{status,code});}
   function tx(fn){db.exec('BEGIN IMMEDIATE');try{const result=fn();db.exec('COMMIT');return result;}catch(error){db.exec('ROLLBACK');throw error;}}
